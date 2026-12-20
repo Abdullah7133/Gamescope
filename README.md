@@ -1,2 +1,15 @@
-# Gamescope
-An interactive video-game market analytics platform that helps users explore historical game sales, compare genres  and platforms, identify leading publishers, and estimate a game's potential global sales from available attributes. 
+﻿# GameScope
+
+Video Game Market Intelligence
+
+## Technologies
+- Python
+- Pandas and NumPy
+- Scikit-learn
+- FastAPI
+- React
+- LangChain and FAISS
+- Docker
+
+## Project Status
+Under development.
