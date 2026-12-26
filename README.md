@@ -1,2 +1,3 @@
 # Gamescope
-An interactive video-game market analytics platform that helps users explore historical game sales, compare genres  and platforms, identify leading publishers, and estimate a game's potential global sales from available attributes. 
+
+An interactive video game market analytics platform for exploring historical sales, comparing genres and platforms, identifying leading publishers, and estimating global sales from a game's attributes.
