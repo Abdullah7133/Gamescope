@@ -66,9 +66,9 @@ The original dataset is not redistributed through this repository. All rights re
 - [x] Repository initialization
 - [x] Project directory structure
 - [x] Python environment setup
-- [ ] Data inspection and validation
-- [ ] Data cleaning
-- [ ] Exploratory data analysis
+- [x] Data inspection and validation
+- [x] Data cleaning
+- [x] Exploratory data analysis
 - [ ] Machine learning research
 - [ ] Model training and evaluation
 - [ ] Backend API development
