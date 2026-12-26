@@ -31,43 +31,24 @@
 ## Column Definitions and Observed Data Profile
 
 
-
 | Column | Meaning | Raw data type | Observed range / categories | Missing values | Unit / Expected domain |
-
 |---|---|---|---|---:|---|
-
 | Name | Video game title | str | 11,562 unique titles | 2 | Text |
-
 | Platform | Gaming platform | str | 31 categories | 0 | Platform label |
-
 | Year_of_Release | Game release year | float64 | 1980–2020 | 269 | Integer calendar year |
-
 | Genre | Game genre | str | 12 categories | 2 | Genre label |
-
 | Publisher | Publishing company | str | 581 categories | 54 | Company name |
-
 | NA_Sales | North American sales | float64 | 0–41.36 | 0 | Millions of units, nonnegative |
-
 | EU_Sales | European sales | float64 | 0–28.96 | 0 | Millions of units, nonnegative |
-
 | JP_Sales | Japanese sales | float64 | 0–10.22 | 0 | Millions of units, nonnegative |
-
 | Other_Sales | Sales in other regions | float64 | 0–10.57 | 0 | Millions of units, nonnegative |
-
 | Global_Sales | Worldwide sales | float64 | 0.01–82.53 | 0 | Millions of units, nonnegative |
-
 | Critic_Score | Critics' review score | float64 | 13–98 | 8,582 | Score from 0–100 |
-
 | Critic_Count | Number of critic reviews | float64 | 3–113 | 8,582 | Nonnegative integer |
-
 | User_Score | Users' review score | str | 96 distinct non-null raw values; numeric range 0–9.7 | 6,704 | Numeric score from 0–10 after conversion |
-
 | User_Count | Number of user reviews | float64 | 4–10,665 | 9,129 | Nonnegative integer |
-
 | Developer | Game development company | str | 1,696 categories | 6,623 | Company name |
-
 | Rating | ESRB content rating | str | 8 categories | 6,769 | Content rating label |
-
 
 
 ## Additional Data Quality Observations
@@ -160,13 +141,7 @@ Post-release review scores and review counts must also be excluded from a pre-re
 
 
 
-The Kaggle dataset documentation confirms that
-
-the dataset extends Gregory Smith's VGChartz
-
-sales data with additional information scraped
-
-from Metacritic.
+The Kaggle dataset documentation confirms that the dataset extends Gregory Smith's VGChartz sales data with additional information scraped from Metacritic.
 
 
 
@@ -198,25 +173,15 @@ from Metacritic.
 
 
 
-Metacritic covers only a subset of gaming
-
-platforms. Some games also lack observations
-
-for individual additional variables.
+Metacritic covers only a subset of gaming platforms. Some games also lack observations for individual additional variables.
 
 
 
-The original documentation reports approximately
-
-6,900 complete cases.
+The original documentation reports approximately 6,900 complete cases.
 
 
 
-This limitation supports the observed missingness
-
-patterns and the decision to retain records with
-
-unavailable ratings for general sales analysis.
+This limitation supports the observed missingness patterns and the decision to retain records with unavailable ratings for general sales analysis.
 
 
 
@@ -224,25 +189,15 @@ unavailable ratings for general sales analysis.
 
 
 
-The original data sources and additional variable
-
-definitions have been verified against the Kaggle
-
-dataset description.
+The original data sources and additional variable definitions have been verified against the Kaggle dataset description.
 
 
 
-Sales measurement units, exact collection date,
-
-and theoretical score ranges are not explicitly
-
-confirmed in the supplied description.
+Sales measurement units, exact collection date and theoretical score ranges are not explicitly confirmed in the supplied description.
 
 
 
-Observed numerical ranges were independently
-
-examined during data inspection.
+Observed numerical ranges were independently examined during data inspection.
 
 
 
