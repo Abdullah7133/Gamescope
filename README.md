@@ -57,7 +57,10 @@ GameScope uses the **Video Game Sales with Ratings** dataset compiled by Rush Ki
 1. Download the dataset from Kaggle.
 2. Extract `Video_Games_Sales_as_at_22_Dec_2016.csv`.
 3. Place the CSV inside `data/raw/`.
-4. Once available, execute the data cleaning notebook to generate the processed dataset.
+4. Open `notebooks/02_data_cleaning.ipynb` in Jupyter and run all cells to generate `data/processed/cleaned_video_games.csv`.
+5. Open `notebooks/04_machine_learning.ipynb` and run all cells to train, evaluate and export `backend/ml/game_sales_model.joblib`.
+
+The processed dataset and generated model are excluded from Git tracking and must be regenerated locally.
 
 The original dataset is not redistributed through this repository. All rights remain with their respective holders.
 
@@ -68,15 +71,31 @@ The original dataset is not redistributed through this repository. All rights re
 - [x] Python environment setup
 - [x] Data inspection and validation
 - [x] Data cleaning
-- [x] Exploratory data analysis
-- [ ] Machine learning research
-- [ ] Model training and evaluation
+- [x] Initial exploratory data analysis
+- [ ] Exploratory data analysis revision
+- [x] Machine learning research
+- [x] Model training and evaluation
+- [x] Model export and verification
 - [ ] Backend API development
 - [ ] Interactive dashboard
 - [ ] RAG integration
 - [ ] Docker containerization
 - [ ] Deployment and testing
 
+## Machine Learning Results
+
+The selected model is a Random Forest Regressor with 100 trees, maximum depth 12, and a log-transformed sales target. It uses platform, genre, publisher, and release year as inputs.
+
+Final held-out test results (2014–2015):
+
+| Metric | Median Baseline | Final Model |
+|---|---:|---:|
+| MAE (million copies) | 0.4630 | 0.4492 |
+| RMSE (million copies) | 1.2115 | 1.0635 |
+| R² | -0.0776 | 0.1696 |
+
+The model improves on the baseline but has limited predictive accuracy. Sales estimates are based on historical data and should not be treated as reliable forecasts for modern releases. See the [ML notebook](notebooks/04_machine_learning.ipynb) for the full methodology and limitations.
+
 ## Project Status
 
-Under active development.
+Under active development. The machine learning phase is complete, including model export and verification. EDA revision, backend integration, dashboard development, RAG, and deployment remain pending.
