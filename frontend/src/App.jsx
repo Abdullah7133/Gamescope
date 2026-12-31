@@ -1,0 +1,164 @@
+import React, { useEffect, useState } from 'react'
+import { Activity, ArrowDown, ArrowUp, BarChart3, Bot, ChevronLeft, ChevronRight, Compass, Database, Gamepad2, Globe2, Layers, Search, SlidersHorizontal, Sparkles, TrendingUp, X, Send, ExternalLink, GitCompareArrows, Menu } from 'lucide-react'
+import { ResponsiveContainer, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell } from 'recharts'
+import { api, emptyFilters, number, millions, queryString } from './api'
+
+const colors = ['#68d5bf', '#8ca8ff', '#e5b86b', '#ad92e8']
+const axis = { fill: '#aab7cc', fontSize: 11 }
+const tooltip = { background: '#202b3b', border: '1px solid #344258', borderRadius: 8, color: '#f0f5ff' }
+const nav = [
+  ['overview','Market overview',BarChart3], ['games','Game library',Database],
+  ['predict','Sales prediction',TrendingUp], ['assistant','Ask GameScope',Bot]
+]
+
+function useRequest(url) {
+  const [state, setState] = useState({ loading: true, data: null, error: '' })
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    if (!url) return
+    const controller = new AbortController()
+    setState({ loading: true, data: null, error: '' })
+    api(url, { signal: controller.signal }).then(data => setState({ data, loading: false, error: '' }))
+      .catch(error => { if (error.name !== 'AbortError') setState({ data: null, loading: false, error: error.message }) })
+    return () => controller.abort()
+  }, [url, revision])
+  return { ...state, retry: () => setRevision(r => r + 1) }
+}
+
+function RequestState({ state, children }) {
+  if (state.error) return <div className="notice error" role="alert"><strong>Unable to load</strong><p>{state.error}</p><button className="secondary" onClick={state.retry}>Retry</button></div>
+  if (state.loading) return <div className="skeleton-panel" role="status"><span className="spinner" /> Loading live data…</div>
+  return state.data ? children(state.data) : null
+}
+
+function App() {
+  const [page, setPage] = useState('overview')
+  const [filters, setFilters] = useState(emptyFilters)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const health = useRequest('/api/health')
+  const options = useRequest('/api/options')
+  const validRange = !filters.year_from || !filters.year_to || +filters.year_from <= +filters.year_to
+  const q = queryString(filters)
+  const go = id => { setPage(id); setMenuOpen(false); window.scrollTo(0,0) }
+  return <div className="shell">
+    <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
+      <div className="brand"><div className="brandmark"><Compass size={25}/></div><div>Game<span>Scope</span><small>Market intelligence</small></div></div>
+      <nav aria-label="Main navigation">{nav.map(([id,label,Icon]) => <button key={id} onClick={() => go(id)} className={page === id ? 'nav-item active' : 'nav-item'} aria-current={page === id ? 'page' : undefined}><Icon size={19}/>{label}</button>)}</nav>
+      <div className="side-bottom"><div className="service"><span className={`status-dot ${health.data?.status === 'ok' ? 'online' : ''}`}/>{health.loading ? 'Connecting' : health.data ? 'API online' : 'API unavailable'}</div><small>Historical dataset · 2016 snapshot</small><a href="https://github.com/Abdullah7133/Gamescope" target="_blank" rel="noreferrer">Project repository <ExternalLink size={13}/></a></div>
+    </aside>
+    <main className="main">
+      <header className="topbar"><button className="icon-btn mobile-menu" aria-label="Open menu" onClick={() => setMenuOpen(!menuOpen)}><Menu/></button><div className="breadcrumb">GameScope <ChevronRight size={14}/> <span>{nav.find(x => x[0] === page)[1]}</span></div><span className="snapshot"><span className="status-dot online"/>Historical analysis</span></header>
+      <div className="content">
+        {(page === 'overview' || page === 'games' || page === 'assistant') && <FilterBar filters={filters} setFilters={setFilters} options={options} validRange={validRange}/>}
+        {!validRange && page !== 'predict' ? <div className="notice error">Starting year must not be later than ending year.</div> : <>
+          {page === 'overview' && <Overview query={q} go={go}/>}
+          {page === 'games' && <GameLibrary query={q}/>}
+          {page === 'predict' && <Prediction/>}
+          {page === 'assistant' && <Assistant filters={filters}/>}
+        </>}
+      </div>
+      <footer>GameScope · University data science project · Sales shown in millions of copies unless noted.</footer>
+    </main>
+  </div>
+}
+
+function FilterBar({ filters, setFilters, options, validRange }) {
+  const o = options.data || {}
+  const select = (key, title, values) => <label key={key}>{title}<select aria-label={title} value={filters[key]} onChange={e => setFilters(f => ({...f,[key]:e.target.value}))}><option value="">All {title.toLowerCase()}s</option>{(values || []).map(v => <option key={v}>{v}</option>)}</select></label>
+  return <section className="filters" aria-label="Market filters"><div className="filter-title"><SlidersHorizontal size={17}/> Filters{Object.values(filters).some(Boolean) && <button className="text-button" onClick={() => setFilters({...emptyFilters})}><X size={14}/> Reset</button>}</div><div className="filter-fields">
+    {select('genre','Genre',o.genres)}{select('platform','Platform',o.platforms)}{select('publisher','Publisher',o.publishers)}
+    <label>From year<input type="number" placeholder="Any" min={o.year_min || 1980} max={o.year_max || 2016} value={filters.year_from} aria-invalid={!validRange} onChange={e => setFilters(f => ({...f,year_from:e.target.value}))}/></label>
+    <label>To year<input type="number" placeholder="Any" min={o.year_min || 1980} max={o.year_max || 2016} value={filters.year_to} aria-invalid={!validRange} onChange={e => setFilters(f => ({...f,year_to:e.target.value}))}/></label>
+  </div>{options.error && <small className="muted">Filter options unavailable: {options.error}</small>}</section>
+}
+
+function Heading({title, description, action}) {
+  return <div className="heading"><div><h1>{title}</h1><p>{description}</p></div>{action}</div>
+}
+function Panel({title, note, children, className=''}) {
+  return <section className={`panel ${className}`}><div className="panel-heading"><h2>{title}</h2>{note && <p>{note}</p>}</div>{children}</section>
+}
+function Metric({name,value,caption,Icon}) {
+  return <div className="metric"><div className="metric-label"><span>{name}</span><Icon size={17}/></div><strong>{value}</strong><small>{caption}</small></div>
+}
+function ChartEmpty(){return <div className="empty-chart">No matching records</div>}
+function SalesBars({ data, color='#68d5bf' }) {
+  return !data?.length ? <ChartEmpty/> : <div className="chart chart-bars"><ResponsiveContainer><BarChart layout="vertical" data={data} margin={{left:8,right:15,top:4,bottom:8}}><CartesianGrid horizontal={false} stroke="#283649" strokeDasharray="3 5"/><XAxis type="number" tick={axis} tickFormatter={v=>`${number(v)}M`}/><YAxis type="category" dataKey="name" width={86} tick={axis} interval={0}/><Tooltip contentStyle={tooltip} formatter={v=>[millions(v),'Global sales']}/><Bar isAnimationActive={false} dataKey="sales" fill={color} radius={[0,5,5,0]} maxBarSize={17}/></BarChart></ResponsiveContainer></div>
+}
+function YearChart({data,keyName,color,unit}) {
+  return !data?.length ? <ChartEmpty/> : <div className="chart"><ResponsiveContainer><LineChart data={data} margin={{top:8,right:13,bottom:4,left:0}}><CartesianGrid stroke="#283649" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="year" tick={axis} minTickGap={22}/><YAxis tick={axis} width={57} tickFormatter={v=>`${number(v)}${unit}`}/><Tooltip contentStyle={tooltip} formatter={v=>[`${number(v)}${unit}`,keyName==='sales'?'Observed sales':'Release records']}/><Line isAnimationActive={false} dataKey={keyName} stroke={color} strokeWidth={2.5} dot={false} activeDot={{r:4}}/></LineChart></ResponsiveContainer></div>
+}
+function RegionalChart({data}) {
+  const sum = data.reduce((n,x)=>n+x.sales,0)
+  return !sum ? <ChartEmpty/> : <div className="donut-layout"><div className="donut"><ResponsiveContainer><PieChart><Pie isAnimationActive={false} data={data} dataKey="sales" nameKey="name" innerRadius={55} outerRadius={81} paddingAngle={3} stroke="none">{data.map((g,i)=><Cell key={g.name} fill={colors[i]}/>)}</Pie><Tooltip contentStyle={tooltip} formatter={v=>millions(v)}/></PieChart></ResponsiveContainer></div><div className="region-list">{data.map((g,i)=><div key={g.name}><span className="legend-dot" style={{background:colors[i]}}/><span>{g.name}</span><strong>{(g.sales/sum*100).toFixed(1)}%</strong><small>{millions(g.sales)}</small></div>)}</div></div>
+}
+function RegionalGenres({ data }) {
+  return !data?.length ? <ChartEmpty/> : <div className="chart chart-regional"><ResponsiveContainer><BarChart data={data} margin={{bottom:20,left:0,right:10}}><CartesianGrid stroke="#283649" vertical={false}/><XAxis dataKey="name" tick={axis} angle={-30} textAnchor="end" height={64} interval={0}/><YAxis tick={axis} width={60} tickFormatter={v=>`${number(v)}M`}/><Tooltip contentStyle={tooltip} formatter={v=>millions(v)}/><Legend wrapperStyle={{fontSize:12}}/>{['NA_Sales','EU_Sales','JP_Sales','Other_Sales'].map((k,i)=><Bar isAnimationActive={false} key={k} dataKey={k} name={['North America','Europe','Japan','Other'][i]} stackId="region" fill={colors[i]}/>)}</BarChart></ResponsiveContainer></div>
+}
+function Overview({query,go}) {
+  const state = useRequest(`/api/overview?${query}`)
+  return <><Heading title="Market overview" description="Explore historical game releases, observed sales and regional market patterns." action={<button className="secondary" onClick={()=>go('games')}>Browse releases <ChevronRight size={15}/></button>}/><RequestState state={state}>{data => <>
+    <div className="metrics"><Metric name="Release records" value={number(data.kpis.releases)} caption={`${number(data.kpis.unique_titles)} distinct titles`} Icon={Gamepad2}/><Metric name="Global sales" value={millions(data.kpis.global_sales)} caption="Observed million copies" Icon={Globe2}/><Metric name="Platforms" value={number(data.kpis.platforms)} caption={`${number(data.kpis.genres)} genres`} Icon={Layers}/><Metric name="Median sales" value={millions(data.kpis.median_sales)} caption="Per release record" Icon={Activity}/></div>
+    <div className="grid-two"><Panel title="Sales by release year" note="Reported sales grouped by launch year, not annual transactions"><YearChart data={data.yearly} keyName="sales" color={colors[0]} unit="M"/></Panel><Panel title="Regional market share" note="Shares use reported regional totals"><RegionalChart data={data.regions}/></Panel><Panel title="Top genres" note="Global sales · million copies"><SalesBars data={data.genres}/></Panel><Panel title="Top platforms" note="Global sales · top 12"><SalesBars data={data.platforms} color={colors[1]}/></Panel><Panel title="Release volume" note="Records with release years from 1980 to 2016"><YearChart data={data.yearly} keyName="releases" color={colors[1]} unit=""/></Panel><Panel title="Leading publishers" note="Unknown publisher labels excluded"><SalesBars data={data.publishers} color={colors[2]}/></Panel></div>
+    <Panel title="Market insights" note="Computed from the active filters"><div className="insight-grid">{data.genres[0]&&<div><span>Leading genre by volume</span><strong>{data.genres[0].name}</strong><p>{millions(data.genres[0].sales)} across {number(data.genres[0].releases)} records; median {millions(data.genres[0].median)} per release.</p></div>}{data.platforms[0]&&<div><span>Leading platform by volume</span><strong>{data.platforms[0].name}</strong><p>{millions(data.platforms[0].sales)} observed sales. Compare its release count and median to avoid equating catalogue size with typical success.</p></div>}{data.regions.some(r=>r.sales>0)&&<div><span>Largest observed region</span><strong>{[...data.regions].sort((a,b)=>b.sales-a.sales)[0].name}</strong><p>Compare regional preferences by genre before making market decisions. These figures describe the historical sample.</p></div>}</div>{!data.kpis.releases&&<ChartEmpty/>}</Panel>
+    <Panel title="Regional preferences by genre" note="Observed sales by region and genre, in millions"><RegionalGenres data={data.regional_genres}/></Panel>
+    <RegionalTable rows={data.top_games} />
+    <RegionalTable rows={data.publishers} publishers />
+    <div className="notice subtle"><strong>Interpretation</strong><p>{data.kpis.unknown_years ? `${number(data.kpis.unknown_years)} records have missing or invalid release years and are excluded from year-based charts. ` : ''}Totals favor categories with more releases; use the median and release count for context. This snapshot is not a current-market forecast.</p></div>
+  </>}</RequestState></>
+}
+
+const tableCols = [['Name','Game'],['Platform','Platform'],['Genre','Genre'],['Publisher','Publisher'],['Year_of_Release','Year'],['Global_Sales','Global'],['NA_Sales','NA'],['EU_Sales','EU'],['JP_Sales','JP'],['Other_Sales','Other']]
+function GameLibrary({query}) {
+  const [search,setSearch] = useState(''),[searchValue,setSearchValue] = useState('')
+  const [page,setPage] = useState(1),[sort,setSort] = useState('Global_Sales'),[order,setOrder] = useState('desc')
+  const [selected,setSelected] = useState([])
+  useEffect(()=>{setPage(1);setSelected([])},[query])
+  const state = useRequest(`/api/games?${query}&${queryString({search,sort,order,page,page_size:20})}`)
+  const sortBy=key=>{setPage(1);setSort(key);setOrder(sort===key&&order==='asc'?'desc':'asc')}
+  const rowKey = g=>JSON.stringify(g)
+  const toggle = g => setSelected(old=>old.some(x=>rowKey(x)===rowKey(g))?old.filter(x=>rowKey(x)!==rowKey(g)):old.length<2?[...old,g]:[old[1],g])
+  return <><Heading title="Game library" description="Search, sort and compare individual historical release records."/>
+  <section className="panel"><div className="table-toolbar"><form className="search-form" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(searchValue)}}><Search size={18}/><input aria-label="Search games or publishers" placeholder="Search games or publishers" value={searchValue} onChange={e=>setSearchValue(e.target.value)}/><button className="primary" type="submit">Search</button>{search&&<button className="icon-btn" type="button" aria-label="Clear search" onClick={()=>{setSearch('');setSearchValue('');setPage(1)}}><X size={17}/></button>}</form><span className="muted"><GitCompareArrows size={16}/> Select up to two releases</span></div>
+    <RequestState state={state}>{data=><><div className="table-wrap"><table className="games-table"><thead><tr><th aria-label="Compare"/>{tableCols.map(([key,label])=><th key={key}><button onClick={()=>sortBy(key)} className="sort-button">{label}{sort===key&&(order==='desc'?<ArrowDown size={13}/>:<ArrowUp size={13}/>)}</button></th>)}</tr></thead><tbody>{data.items.map((g,i)=><tr key={`${rowKey(g)}-${i}`}><td><input type="checkbox" aria-label={`Compare ${g.Name || 'Unnamed game'} ${g.Platform}`} checked={selected.some(x=>rowKey(x)===rowKey(g))} onChange={()=>toggle(g)}/></td>{tableCols.map(([key])=><td key={key} className={key.includes('Sales')?'num':''}>{key.includes('Sales')?millions(g[key]):g[key]??'—'}</td>)}</tr>)}</tbody></table>{!data.items.length&&<div className="empty-chart">No matching releases. Try other filters.</div>}</div><div className="pagination"><span>{data.total ? `${(data.page-1)*data.page_size+1}–${Math.min(data.page*data.page_size,data.total)} of ${number(data.total)}` : '0 records'}</span><div><button aria-label="Previous page" className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button><span>Page {page} of {Math.max(1,Math.ceil(data.total/20))}</span><button aria-label="Next page" className="secondary" disabled={page*20>=data.total} onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button></div></div></>}</RequestState>
+  </section>
+  {selected.length>0&&<Panel title="Release comparison" note="Compare reported global and regional sales"><div className="compare-grid">{selected.map(g=><div className="compare-card" key={rowKey(g)}><div className="comparison-title"><h3>{g.Name??'Unnamed game'}</h3><button className="icon-btn" aria-label="Remove from comparison" onClick={()=>toggle(g)}><X size={16}/></button></div><p>{g.Platform} · {g.Genre} · {g.Year_of_Release??'Unknown year'}</p><strong className="compare-value">{millions(g.Global_Sales)}</strong>{[['NA_Sales','North America'],['EU_Sales','Europe'],['JP_Sales','Japan'],['Other_Sales','Other']].map(([k,l])=><div key={k} className="compare-region"><span>{l}</span><strong>{millions(g[k])}</strong></div>)}</div>)}</div></Panel>}
+  </>
+}
+
+function RegionalTable({rows, publishers=false}) {
+  const fields = ['Global_Sales','NA_Sales','EU_Sales','JP_Sales','Other_Sales']
+  return <Panel title={publishers ? 'Publisher sales by region' : 'Top-selling release records'}
+    note="Million copies · regional figures may differ from global totals due to rounding">
+    <div className="table-wrap"><table>
+      <thead><tr>{publishers ? <th>Publisher</th> : <><th>Game</th><th>Platform</th><th>Publisher</th></>}
+        {['Global','North America','Europe','Japan','Other'].map(label=><th key={label} className="num">{label}</th>)}
+      </tr></thead>
+      <tbody>{rows.map((row,i)=><tr key={i}>
+        {publishers ? <td>{row.name}</td> : <><td>{row.Name}</td><td>{row.Platform}</td><td>{row.Publisher}</td></>}
+        {fields.map(key=><td key={key} className="num">{millions(publishers && key==='Global_Sales' ? row.sales : row[key])}</td>)}
+      </tr>)}</tbody>
+    </table>{!rows.length && <ChartEmpty/>}</div>
+  </Panel>
+}
+
+function Prediction() {
+  const state = useRequest('/api/prediction/options')
+  const [form,setForm] = useState({platform:'',genre:'',publisher:'',year:'2015'})
+  const [result,setResult] = useState(null),[pending,setPending] = useState(false),[error,setError] = useState('')
+  const submit=async e=>{e.preventDefault();setPending(true);setResult(null);setError('');try{setResult(await api('/api/predict',{body:{...form,year:Number(form.year)}}))}catch(e){setError(e.message)}finally{setPending(false)}}
+  const field=(key,label,list)=> <label>{label}<input aria-label={label} required maxLength={key==='publisher'?200:120} list={`${key}-options`} placeholder={`Choose or enter ${label.toLowerCase()}`} value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/><datalist id={`${key}-options`}>{list.map(x=><option key={x} value={x}/>)}</datalist></label>
+  return <><Heading title="Sales prediction" description="Estimate global units using your trained historical Random Forest model."/><RequestState state={state}>{o=><div className="prediction-layout"><Panel title="Game attributes" note="Select a known category or enter an unseen value."><form className="prediction-form" onSubmit={submit}>{field('platform','Platform',o.platforms)}{field('genre','Genre',o.genres)}{field('publisher','Publisher',o.publishers)}<label>Release year<input type="number" min="1980" max="2100" required value={form.year} onChange={e=>setForm(f=>({...f,year:e.target.value}))}/></label><button className="primary wide" disabled={pending}>{pending?'Estimating…':'Estimate sales'} <TrendingUp size={18}/></button></form>{error&&<div className="notice error" role="alert">{error}</div>}</Panel><Panel title="Model estimate" note="The API uses the exact locally exported model and preprocessor.">{result?<div className="prediction-result"><span className="estimate-label">Estimated global copies</span><strong>{result.estimated_sales_millions.toFixed(3)}<small> M</small></strong><p>Approximately {number(result.estimated_copies)} copies</p><div className="notice subtle">{result.limitation}</div>{result.warnings.map(w=><p className="warning" key={w}>{w}</p>)}</div>:<div className="estimate-empty"><TrendingUp size={34}/><p>Enter game attributes to see an estimate.</p></div>}</Panel></div>}</RequestState><div className="notice subtle"><strong>Held-out performance · 2014–2015</strong><p>Mean absolute error was 0.4492 million copies, compared with 0.4630 million for the median baseline. RMSE was 1.0635 million and R² was 0.1696. Source: notebook 04.</p><strong>Important limitation</strong><p>The model was trained through 2013 and tested on 2014–2015 releases. The available features do not capture marketing, franchise strength, budget or modern market shifts. The result is an approximate historical-data-based estimate, not a guaranteed forecast.</p></div></>
+}
+
+function Assistant({filters}) {
+  const [messages,setMessages] = useState([]),[question,setQuestion] = useState(''),[pending,setPending] = useState(false),[error,setError] = useState('')
+  const examples = ['What factors influence game sales?', 'Explain how the Random Forest predicts sales.', 'Show historical sales trends for Action games.', 'Why are sales grouped by release year?']
+  const submit=async q=>{if(pending||q.trim().length<4)return;setQuestion('');setPending(true);setError('');setMessages(m=>[...m,{role:'user',text:q}]);try {const bodyFilters=Object.fromEntries(Object.entries(filters).filter(([,v])=>v!=='').map(([k,v])=>[k,k.startsWith('year_')?Number(v):v]));const response=await api('/api/assistant',{body:{question:q,filters:bodyFilters}});setMessages(m=>[...m,{role:'assistant',response}])}catch(e){setError(e.message)}finally{setPending(false)}}
+  return <><Heading title="Ask GameScope" description="Ask about the games market, historical sales and the project's model. Answers are grounded in source notes or live analytics."/><section className="panel chat-panel"><div className="chat-title"><div className="brandmark small"><Bot size={20}/></div><div><strong>GameScope assistant</strong><small>Local retrieval · cited evidence</small></div></div><div className="messages" aria-live="polite">{!messages.length&&<div className="chat-start"><Sparkles size={28}/><h2>What would you like to explore?</h2><div className="prompt-grid">{examples.map(x=><button key={x} onClick={()=>submit(x)} className="prompt-button">{x}<ChevronRight size={15}/></button>)}</div></div>}{messages.map((m,i)=>m.role==='user'?<div key={i} className="message user-message">{m.text}</div>:<AssistantReply key={i} response={m.response}/>)}{pending&&<div className="message assistant-message"><span className="spinner"/> Retrieving evidence…</div>}{error&&<div className="notice error" role="alert">{error}</div>}</div><form className="chat-input" onSubmit={e=>{e.preventDefault();submit(question)}}><input aria-label="Ask GameScope" placeholder="Ask a question about the market…" maxLength={800} value={question} onChange={e=>setQuestion(e.target.value)}/><button className="primary" aria-label="Send question" disabled={pending||question.trim().length<4}><Send size={17}/></button></form><small className="muted chat-note">Market filters apply to calculations. AI responses may be imperfect; inspect cited evidence.</small></section></>
+}
+function AssistantReply({response}) {
+  const mode = {rag:'Generated with retrieved evidence',analytics:'Calculated from the dataset',evidence_only:'Evidence-only fallback',no_evidence:'Insufficient evidence',out_of_scope:'Out of scope'}[response.mode]||response.mode
+  return <div className="message assistant-message"><div className="reply-label"><Bot size={16}/><strong>{mode}</strong></div><p className="answer-text">{response.answer}</p>{response.analytics&&<div className="analytics-answer"><small>Scope: {Object.entries(response.analytics.scope).map(([k,v])=>`${k.replaceAll('_',' ')}: ${v}`).join(' · ')||'All available records'}</small>{['top_genres','top_platforms','top_publishers'].map(k=>response.analytics[k]?.length>0&&<div key={k}><strong>{k.replaceAll('_',' ')}</strong>{response.analytics[k].map(x=><div className="compare-region" key={x.name}><span>{x.name}</span><b>{millions(x.sales)}</b></div>)}</div>)}{response.analytics.top_games?.length>0&&<div><strong>Top release records</strong>{response.analytics.top_games.map((g,i)=><div className="compare-region" key={i}><span>{g.Name} ({g.Platform})</span><b>{millions(g.Global_Sales)}</b></div>)}</div>}<div><strong>Regions</strong>{response.analytics.regions.map(r=><div key={r.name} className="compare-region"><span>{r.name}</span><b>{millions(r.sales)}</b></div>)}</div>{response.analytics.yearly.length>0&&<div><strong>Historical sales by release year</strong><YearChart data={response.analytics.yearly} keyName="sales" color="#68d5bf" unit="M"/></div>}</div>}{response.sources?.length>0&&<div className="sources"><h3>Sources</h3>{response.sources.map(s=><details key={s.id}><summary>[{s.id}] {s.title}</summary><p>{s.snippet}</p><a href={s.url} target="_blank" rel="noreferrer">Open source <ExternalLink size={13}/></a></details>)}</div>}</div>
+}
+export default App
