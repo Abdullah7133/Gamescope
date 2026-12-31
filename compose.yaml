@@ -1,0 +1,41 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        SKLEARN_VERSION: ${SKLEARN_VERSION:-1.10.0}
+        NUMPY_VERSION: ${NUMPY_VERSION:-2.5.5}
+        PANDAS_VERSION: ${PANDAS_VERSION:-3.1.2}
+        SCIPY_VERSION: ${SCIPY_VERSION:-1.18.1}
+        JOBLIB_VERSION: ${JOBLIB_VERSION:-1.6.0}
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-llama3.2:1b}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      GAMESCOPE_RAG_ENABLED: ${GAMESCOPE_RAG_ENABLED:-true}
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+      - ./backend/ml:/app/backend/ml:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  frontend:
+    build:
+      context: frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [rag]
+    volumes:
+      - ollama_models:/root/.ollama
+volumes:
+  ollama_models:
