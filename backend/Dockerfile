@@ -22,4 +22,4 @@ COPY docs/data_cleaning.md docs/data_cleaning.md
 RUN mkdir -p data/processed backend/ml && useradd --create-home --uid 10001 gamescope && chown gamescope data/processed backend/ml
 USER gamescope
 EXPOSE 8000
-CMD ["sh", "-c", "exec python -m uvicorn backend.app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\""]
+CMD ["python", "-m", "backend.app.start"]
