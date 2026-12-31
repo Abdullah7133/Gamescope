@@ -17,6 +17,7 @@ class Settings:
     chat_model: str = 'llama3.2:1b'
     embedding_model: str = 'nomic-embed-text'
     rag_enabled: bool = True
+    rag_provider: str = 'ollama'
     cors_origins: tuple = ('http://localhost:5173', 'http://127.0.0.1:5173')
 
     @classmethod
@@ -32,6 +33,7 @@ class Settings:
             ollama_url=os.getenv('OLLAMA_BASE_URL', cls.ollama_url),
             chat_model=os.getenv('OLLAMA_CHAT_MODEL', cls.chat_model),
             embedding_model=os.getenv('OLLAMA_EMBED_MODEL', cls.embedding_model),
+            rag_provider=os.getenv('GAMESCOPE_RAG_PROVIDER', 'ollama').strip().lower(),
             rag_enabled=os.getenv('GAMESCOPE_RAG_ENABLED', 'true').lower() in ('1','true','yes'),
             cors_origins=tuple(x.strip() for x in os.getenv('GAMESCOPE_CORS_ORIGINS', ','.join(cls.cors_origins)).split(',') if x.strip()),
         )

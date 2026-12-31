@@ -89,7 +89,8 @@ def create_app(settings=None):
     @app.get('/api/health')
     def health():
         return {'status':'ok','data_file_present':settings.data_path.is_file(),'model_file_present':settings.model_path.is_file(),
-                'rag_configured':settings.rag_enabled,'rag_note':'Full RAG requires local Ollama models; use Ask GameScope to verify generation.'}
+                'rag_configured':settings.rag_enabled,'rag_provider':settings.rag_provider if settings.rag_enabled else 'disabled',
+                'rag_note':'Configuration only. Test /api/assistant for a generated answer with sources.'}
 
     @app.get('/api/ready')
     def ready():
