@@ -4,12 +4,24 @@
 
 GameScope is a data science project designed to explore historical video game market trends, analyze regional consumer preferences, predict global game sales, and provide interactive, data-driven insights.
 
-## Planned Features
+## Run the integrated application
+
+Use **release/application** for the complete code. See the [Windows setup](docs/application_setup.md) and [Render deployment guide](docs/render_setup.md). The backend and dashboard are separate services. Live URLs are pending deployment.
+
+### Interface preview
+
+These browser screenshots use synthetic records and a temporary test model. The figures illustrate the interface and do not represent historical findings.
+
+![Market overview with synthetic data](docs/screenshots/overview.webp)
+
+[Sales prediction](docs/screenshots/prediction.webp) · [Assistant](docs/screenshots/assistant.webp) · [Mobile layout](docs/screenshots/mobile.webp)
+
+## Application Features
 
 - Exploratory data analysis of the video game market.
 - Interactive market intelligence dashboard.
 - Global sales prediction using machine learning.
-- AI-powered question answering using retrieval-augmented generation (RAG).
+- Grounded gaming-market questions using local retrieval-augmented generation (RAG).
 - REST API for accessing analytical and predictive services.
 
 ## Technologies
@@ -20,7 +32,7 @@ GameScope is a data science project designed to explore historical video game ma
 - Scikit-learn
 - FastAPI
 - React and Recharts
-- LangChain and FAISS
+- LangChain, FAISS and Ollama
 - Docker
 
 ## Getting Started
@@ -28,7 +40,7 @@ GameScope is a data science project designed to explore historical video game ma
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/Abdullah7133/Gamescope.git
+git clone --branch release/application https://github.com/Abdullah7133/Gamescope.git
 cd Gamescope
 ```
 
@@ -64,6 +76,31 @@ The processed dataset and generated model are excluded from Git tracking and mus
 
 The original dataset is not redistributed through this repository. All rights remain with their respective holders.
 
+## Run the Application
+
+After generating the local CSV and model, follow the detailed [Windows 11 application setup](docs/application_setup.md), including FastAPI, React, local Ollama RAG and Docker Compose.
+
+Quick start from the repository root with the virtual environment active:
+
+```powershell
+python -m pip install -r backend/requirements-api.txt
+python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+In a second PowerShell window:
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+- Dashboard: http://127.0.0.1:5173
+- API documentation: http://127.0.0.1:8000/docs
+- Docker dashboard: http://localhost:8080 (see the setup guide)
+- [Architecture, API and viva guide](docs/application_design.md)
+- [Application report](docs/application_report.md)
+
 ## Development Roadmap
 
 - [x] Repository initialization
@@ -76,11 +113,14 @@ The original dataset is not redistributed through this repository. All rights re
 - [x] Machine learning research
 - [x] Model training and evaluation
 - [x] Model export and verification
-- [ ] Backend API development
-- [ ] Interactive dashboard
-- [ ] RAG integration
-- [ ] Docker containerization
-- [ ] Deployment and testing
+- [x] Backend API implementation
+- [x] Interactive dashboard implementation
+- [x] RAG integration code and source notes
+- [x] Docker configuration
+- [x] Synthetic API tests (17 passed, including simulated Ollama integration)
+- [x] React production build and browser smoke tests with synthetic fixtures
+- [ ] Verify real-data workflows, live Ollama and Docker on the project machine
+- [ ] Deployment (subject to hosting and data permissions)
 
 ## Machine Learning Results
 
@@ -98,4 +138,4 @@ The model improves on the baseline but has limited predictive accuracy. Sales es
 
 ## Project Status
 
-Under active development. The machine learning phase is complete, including model export and verification. EDA revision, backend integration, dashboard development, RAG, and deployment remain pending.
+Under active development. The machine learning phase is complete; the application implementation is ready for local validation. The EDA revision, real-data integration checks, full local RAG demonstration, Docker launch and any approved public deployment remain to be verified.
