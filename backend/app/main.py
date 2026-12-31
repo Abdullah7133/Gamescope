@@ -1,11 +1,12 @@
 from typing import Literal, Annotated
+import re
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .config import Settings
 from . import analytics, prediction
-
+from backend.rag import assistant
 
 
 class Filters(BaseModel):
@@ -45,9 +46,40 @@ class PredictionRequest(BaseModel):
         return val
 
 
+class AssistantRequest(BaseModel):
+    question: str = Field(min_length=4,max_length=800)
+    filters: Filters = Field(default_factory=Filters)
+
+    @field_validator('question')
+    @classmethod
+    def strip_question(cls,value):
+        val = value.strip()
+        if len(val) < 4:
+            raise ValueError('Question is too short')
+        return val
+
+
+def infer_scope(question, selected, available):
+    """Infer one exact named category only when the user has not chosen a filter."""
+    result = selected.copy()
+    q = question.lower()
+    for field,key in [('genre','genres'),('platform','platforms'),('publisher','publishers')]:
+        if result.get(field):
+            continue
+        matches = [v for v in available[key] if str(v).lower() != 'unknown' and re.search(r'(?<!\w)'+re.escape(str(v).lower())+r'(?!\w)',q)]
+        # Avoid shorter platform names nested in a more specific match, e.g. Wii and Wii U.
+        matches = [v for v in matches if not any(v != w and str(v).lower() in str(w).lower() for w in matches)]
+        if len(matches) == 1:
+            result[field] = matches[0]
+    years = [int(y) for y in re.findall(r'\b(?:19[89]\d|200\d|201[0-6])\b',q)]
+    if years and result.get('year_from') is None and result.get('year_to') is None:
+        result['year_from'],result['year_to'] = min(years),max(years)
+    return result
+
+
 def create_app(settings=None):
     settings = settings or Settings.from_env()
-    app = FastAPI(title='GameScope API',version='1.0.0',description='Historical gaming market analytics, and a saved sales model.')
+    app = FastAPI(title='GameScope API',version='1.0.0',description='Historical gaming market analytics, a saved sales model, and a grounded assistant.')
     app.add_middleware(CORSMiddleware,allow_origins=list(settings.cors_origins),allow_methods=['GET','POST'],allow_headers=['Content-Type'])
 
     @app.exception_handler(analytics.ResourceUnavailable)
@@ -56,7 +88,8 @@ def create_app(settings=None):
 
     @app.get('/api/health')
     def health():
-        return {'status':'ok','data_file_present':settings.data_path.is_file(),'model_file_present':settings.model_path.is_file()}
+        return {'status':'ok','data_file_present':settings.data_path.is_file(),'model_file_present':settings.model_path.is_file(),
+                'rag_configured':settings.rag_enabled,'rag_note':'Full RAG requires local Ollama models; use Ask GameScope to verify generation.'}
 
     @app.get('/api/ready')
     def ready():
@@ -90,6 +123,15 @@ def create_app(settings=None):
     @app.post('/api/predict')
     def predict(payload:PredictionRequest):
         return prediction.predict(prediction.load_bundle(settings.model_path),**payload.model_dump())
+
+    @app.post('/api/assistant')
+    def answer(payload:AssistantRequest):
+        context = None
+        if assistant.words(payload.question) & assistant.DOMAIN and assistant.is_analytics_question(payload.question):
+            data = analytics.load_data(settings.data_path)
+            filters = infer_scope(payload.question,payload.filters.model_dump(),analytics.options(data))
+            context = analytics.analytical_context(data,filters)
+        return assistant.ask(payload.question,settings,context)
 
     return app
 

@@ -4,7 +4,7 @@ Tests use synthetic records and a temporary model; no private dataset needed.
 import tempfile
 import unittest
 from pathlib import Path
-
+from unittest.mock import patch
 import joblib
 import numpy as np
 import pandas as pd
@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from backend.app.config import Settings
 from backend.app.main import create_app
 from backend.app.prediction import FEATURES
-
+from backend.rag.assistant import Passage
 
 
 class APITests(unittest.TestCase):
@@ -105,6 +105,33 @@ class APITests(unittest.TestCase):
         self.assertEqual(response.status_code,200)
         self.assertGreaterEqual(len(response.json()['warnings']),3)
         self.assertEqual(self.client.post('/api/predict',json={**req,'year':1900}).status_code,422)
+
+    def test_rag_fallback_and_analytics(self):
+        reply=self.client.post('/api/assistant',json={'question':'What factors influence game sales?'}).json()
+        self.assertEqual(reply['mode'],'evidence_only')
+        self.assertTrue(reply['sources'])
+        reply=self.client.post('/api/assistant',json={'question':'Show historical sales for Action games'}).json()
+        self.assertEqual(reply['mode'],'analytics')
+        self.assertEqual(reply['analytics']['scope']['genre'],'Action')
+        self.assertAlmostEqual(reply['analytics']['global_sales'],1.9)
+        reply=self.client.post('/api/assistant',json={'question':'Explain quantum chemistry'}).json()
+        self.assertEqual(reply['mode'],'out_of_scope')
+
+    def test_numeric_and_unrelated_queries(self):
+        for question,mode in [('How much did Action games sell in 2010?', 'analytics'),
+                              ('How many atoms are in water?', 'out_of_scope')]:
+            reply=self.client.post('/api/assistant',json={'question':question}).json()
+            self.assertEqual(reply['mode'],mode)
+            if mode=='analytics':
+                self.assertAlmostEqual(reply['analytics']['global_sales'],1.6)
+
+    def test_rag_generated_contract(self):
+        settings=Settings(data_path=self.csv,model_path=self.model,knowledge_dir=self.kb,docs_dir=Path(self.tmp.name),rag_enabled=True)
+        client=TestClient(create_app(settings))
+        with patch('backend.rag.assistant.semantic_retrieve',return_value=[Passage('Test source','https://example.com/source','Historical data is limited.')]), patch('backend.rag.assistant.generate',return_value='Historical data is limited [1].'):
+            reply=client.post('/api/assistant',json={'question':'Explain game sales limitations'}).json()
+        self.assertEqual(reply['mode'],'rag')
+        self.assertEqual(reply['sources'][0]['id'],1)
 
     def test_missing_artifact(self):
         client=TestClient(create_app(Settings(data_path=self.csv,model_path=Path(self.tmp.name)/'absent.joblib',knowledge_dir=self.kb,docs_dir=self.kb,rag_enabled=False)))
