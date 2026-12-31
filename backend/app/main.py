@@ -110,9 +110,20 @@ def create_app(settings=None):
         data = analytics.load_data(settings.data_path)
         return analytics.overview(analytics.apply_filters(data,**filters.model_dump()))
 
+    from . import insights
+
+    @app.get('/api/insights')
+    def explore(filters: Annotated[Filters,Depends(filter_params)]):
+        data = analytics.load_data(settings.data_path)
+        return insights.explore(analytics.apply_filters(data, **filters.model_dump()))
+
+    @app.get('/api/diagnostics')
+    def diagnostics():
+        return insights.diagnostics(settings.data_path, settings.model_path)
+
     @app.get('/api/games')
     def games(filters: Annotated[Filters,Depends(filter_params)], search: str=Query('',max_length=200),
-              sort: Literal['Name','Platform','Genre','Publisher','Year_of_Release','NA_Sales','EU_Sales','JP_Sales','Other_Sales','Global_Sales']='Global_Sales',
+              sort: Literal['Critic_Score','User_Score','Name','Platform','Genre','Publisher','Year_of_Release','NA_Sales','EU_Sales','JP_Sales','Other_Sales','Global_Sales']='Global_Sales',
               order: Literal['asc','desc']='desc', page: int=Query(1,ge=1), page_size: int=Query(20,ge=1,le=100)):
         data = analytics.apply_filters(analytics.load_data(settings.data_path),**filters.model_dump())
         return analytics.games_page(data,search,sort,order,page,page_size)

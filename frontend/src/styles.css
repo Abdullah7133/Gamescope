@@ -271,3 +271,29 @@ select,input:not([type=checkbox]){font-weight:400}
   .metric strong{font-size:clamp(19px,5.7vw,25px)}
   .filters{padding:12px}
 }
+
+/* Exploratory charts and diagnostics */
+.breakdown{display:grid;gap:13px;font-size:13px;font-variant-numeric:tabular-nums}
+.breakdown>div{display:grid;grid-template-columns:74px 1fr auto;align-items:center;gap:10px}
+.breakdown small,.section-intro p,.explain{color:var(--muted);font-weight:400}
+.track{height:13px;background:#edf3fa;border-radius:4px;overflow:hidden}
+.track>div{height:100%;background:#4688bd;border-radius:4px}
+.explain,.section-intro p{font-size:13px;line-height:1.65;margin-top:12px}
+.section-intro{margin-top:12px}
+.section-intro h2{font-size:22px}
+.method-links,.rows{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.method-links{margin-top:16px;text-decoration:underline}
+.rows{font-size:13px;gap:8px;white-space:nowrap}
+.rows select{width:auto}
+.table-toolbar{flex-wrap:wrap}
+@media(min-width:901px) and (max-width:1260px){
+  .sidebar{padding:0 1.5%;gap:6px}
+  .nav-item{font-size:12px;padding:0 7px;gap:5px}
+  .sidebar nav{gap:0}
+  .side-bottom{font-size:11px}
+}
+@media(min-width:901px) and (max-width:1020px){.nav-item svg{display:none}}
+@media(max-width:510px){
+  .breakdown>div{grid-template-columns:60px 1fr auto;gap:5px;font-size:12px}
+  .breakdown small{display:block;font-size:10px}
+}

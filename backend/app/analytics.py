@@ -27,6 +27,9 @@ def _read_data(path, modified):
         df[col] = pd.to_numeric(df[col], errors='coerce')
     if not np.isfinite(df[SALES].to_numpy(dtype=float)).all() or df[SALES].lt(0).any().any():
         raise ResourceUnavailable('Sales columns contain invalid or missing values; regenerate the validated CSV.')
+    for col, maximum in [('Critic_Score', 100), ('User_Score', 10)]:
+        score = pd.to_numeric(df.get(col, pd.Series(np.nan, index=df.index)), errors='coerce')
+        df[col] = score.where(score.between(0, maximum))
     return df
 
 def load_data(path: Path):
@@ -88,7 +91,7 @@ def overview(df):
         'top_games':records(top),
     }
 
-GAME_COLUMNS = ['Name','Platform','Genre','Publisher','Year_of_Release',*SALES]
+GAME_COLUMNS = ['Critic_Score','User_Score','Name','Platform','Genre','Publisher','Year_of_Release',*SALES]
 SORT_COLUMNS = set(GAME_COLUMNS)
 
 def games_page(df, search='', sort='Global_Sales', order='desc', page=1, page_size=20):

@@ -46,6 +46,34 @@ class APITests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls): cls.tmp.cleanup()
 
+    def test_exploration(self):
+        data = self.client.get('/api/insights?genre=Action').json()
+        self.assertEqual(data['count'], 2)
+        self.assertEqual(sum(b['count'] for b in data['distribution']), 2)
+        self.assertIsNone(data['scores'][0]['correlation'])
+        self.assertEqual(self.client.get('/api/insights?genre=Missing').json(), {'count':0})
+        self.assertIsNone(self.client.get('/api/games?sort=User_Score').json()['items'][0]['User_Score'])
+
+    def test_scores(self):
+        from backend.app import analytics, insights
+        path = self.csv.with_name('scores.csv')
+        df = pd.read_csv(self.csv)
+        df['Critic_Score'] = [100, 80, 60, -1]
+        df['User_Score'] = ['tbd', '10', '11', '0']
+        df.to_csv(path, index=False)
+        critics, players = insights.explore(analytics.load_data(path))['scores']
+        self.assertEqual(critics['bands'][-1]['count'], 2)
+        self.assertGreater(critics['correlation'], 0)
+        self.assertEqual(players['rated'], 2)
+
+    def test_diagnostics(self):
+        result = self.client.get('/api/diagnostics').json()
+        self.assertEqual(result['count'], 1)
+        self.assertAlmostEqual(result['baseline'], .9)
+        self.assertEqual(result['points'][0]['actual'], .3)
+        self.assertAlmostEqual(sum(x['value'] for x in result['importance']), 100, places=1)
+        self.assertEqual(sum(b['count'] for b in result['errors']), 1)
+
     def test_health(self):
         self.assertTrue(self.client.get('/api/health').json()['model_file_present'])
 
