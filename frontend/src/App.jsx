@@ -80,12 +80,21 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 900px)').matches)
   const menuButton = useRef(null), sidebarRef = useRef(null), mainRef = useRef(null), contentRef = useRef(null)
-  const previousPage = useRef(page)
+  const previousPage = useRef(page), searchRequested = useRef(false)
   const health = useHealth()
   const options = useRequest('/api/options')
   const validRange = !filters.year_from || !filters.year_to || +filters.year_from <= +filters.year_to
   const q = queryString(filters)
   const go = id => { setPage(id); setMenuOpen(false); window.scrollTo(0,0) }
+  const goToSearch = () => {
+    if (page === 'games') {
+      const target = contentRef.current?.querySelector('#game-search') || contentRef.current
+      target?.focus()
+    } else {
+      searchRequested.current = true
+      go('games')
+    }
+  }
   useEffect(() => {
     const media = window.matchMedia('(max-width: 900px)')
     const update = () => { setMobile(media.matches); if (!media.matches) setMenuOpen(false) }
@@ -120,6 +129,14 @@ function App() {
   useEffect(() => {
     if (previousPage.current !== page) {
       previousPage.current = page
+      const search = searchRequested.current && page === 'games'
+        ? contentRef.current?.querySelector('#game-search')
+        : null
+      searchRequested.current = false
+      if (search) {
+        search.focus()
+        return
+      }
       const heading = contentRef.current?.querySelector('h1')
       if (heading) heading.focus({ preventScroll: true })
       else contentRef.current?.focus({ preventScroll: true })
@@ -137,7 +154,7 @@ function App() {
       <div className="side-bottom"><strong>GAMESCOPE / V1.0</strong><small>Gaming Analytics Workspace</small><a href="https://github.com/Abdullah7133/Gamescope" target="_blank" rel="noreferrer">Project repository <ExternalLink size={13}/></a></div>
     </aside>
     <main ref={mainRef} className={`main page-${page}`} aria-hidden={mobile && menuOpen ? true : undefined}>
-      <header className="topbar"><button ref={menuButton} className="icon-btn mobile-menu" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu/></button><div className="mobile-brand"><Brand/></div><div className="breadcrumb">Workspace <ChevronRight size={15}/> <span>{current[1]}</span></div><div className="header-actions"><button className="header-search" onClick={() => go('games')}><Search size={18}/><span>Search games</span></button><div className="service" role="status" title={health.loading ? "Connecting" : health.data?.status === "ok" ? "API online" : "API unavailable"}><span className={`status-dot ${health.data?.status === 'ok' ? 'online' : ''}`}/>{health.loading ? 'Connecting' : health.data?.status === 'ok' ? 'API online' : 'API unavailable'}</div><span className="workspace-avatar" aria-label="GameScope">GS</span></div></header>
+      <header className="topbar"><button ref={menuButton} className="icon-btn mobile-menu" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu/></button><div className="mobile-brand"><Brand/></div><div className="breadcrumb">Workspace <ChevronRight size={15}/> <span>{current[1]}</span></div><div className="header-actions"><button className="header-search" onClick={goToSearch}><Search size={18}/><span>Search games</span></button><div className="service" role="status" title={health.loading ? "Connecting" : health.data?.status === "ok" ? "API online" : "API unavailable"}><span className={`status-dot ${health.data?.status === 'ok' ? 'online' : ''}`}/>{health.loading ? 'Connecting' : health.data?.status === 'ok' ? 'API online' : 'API unavailable'}</div><span className="workspace-avatar" aria-label="GameScope">GS</span></div></header>
       <div className="content" id="workspace-content" ref={contentRef} tabIndex={-1}>
         {!health.loading && health.data?.status !== "ok" && <div className="notice error connection-notice"><p role="alert">The API is unavailable. Check the backend and try again.</p><button className="secondary" onClick={health.retry}>Retry connection</button></div>}
         {(page === 'overview' || page === 'insights' || page === 'games' || page === 'assistant') && <FilterBar filters={filters} setFilters={setFilters} options={options} validRange={validRange}/>}
@@ -340,7 +357,7 @@ function GameLibrary({query}) {
   const rowKey = g=>JSON.stringify(g)
   const toggle = g => setSelected(old=>old.some(x=>rowKey(x)===rowKey(g))?old.filter(x=>rowKey(x)!==rowKey(g)):old.length<2?[...old,g]:[old[1],g])
   return <><Heading title="Game library" description="Search, sort and compare individual historical release records."/>
-  <Panel title="Game releases" Icon={Gamepad2} className="library-panel"><div className="table-toolbar"><form className="search-form" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(searchValue)}}><Search size={18}/><input aria-label="Search games or publishers" placeholder="Search games or publishers" value={searchValue} onChange={e=>setSearchValue(e.target.value)}/><button className="primary" type="submit">Search</button>{search&&<button className="icon-btn" type="button" aria-label="Clear search" onClick={()=>{setSearch('');setSearchValue('');setPage(1)}}><X size={17}/></button>}</form><label className="rows">Rows per page<select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}>{[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label><div className="compare-toolbar"><span className="compare-selection" role="status"><GitCompareArrows size={16}/> {selected.length}/2 selected</span>{selected.length>0&&<button type="button" className="text-button" onClick={()=>setSelected([])}>Clear selection</button>}</div></div>
+  <Panel title="Game releases" Icon={Gamepad2} className="library-panel"><div className="table-toolbar"><form className="search-form" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(searchValue)}}><Search size={18}/><input id="game-search" aria-label="Search games or publishers" placeholder="Search games or publishers" value={searchValue} onChange={e=>setSearchValue(e.target.value)}/><button className="primary" type="submit">Search</button>{search&&<button className="icon-btn" type="button" aria-label="Clear search" onClick={()=>{setSearch('');setSearchValue('');setPage(1)}}><X size={17}/></button>}</form><label className="rows">Rows per page<select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}>{[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label><div className="compare-toolbar"><span className="compare-selection" role="status"><GitCompareArrows size={16}/> {selected.length}/2 selected</span>{selected.length>0&&<button type="button" className="text-button" onClick={()=>setSelected([])}>Clear selection</button>}</div></div>
     <RequestState state={state}>{data=><><div className="table-wrap" role="region" aria-label="Scrollable game releases table" tabIndex={0}><table className="games-table"><thead><tr><th className="compare-column">Compare</th>{tableCols.map(([key,label])=><th key={key} aria-sort={sort===key?(order==='desc'?'descending':'ascending'):'none'}><button onClick={()=>sortBy(key)} className="sort-button">{label}{sort===key&&(order==='desc'?<ArrowDown size={13}/>:<ArrowUp size={13}/>)}</button></th>)}</tr></thead><tbody>{data.items.map((g,i)=><tr key={`${rowKey(g)}-${i}`} className={selected.some(x=>rowKey(x)===rowKey(g))?'selected-row':undefined}><td><input type="checkbox" aria-label={`Compare ${g.Name || 'Unnamed game'} ${g.Platform}`} checked={selected.some(x=>rowKey(x)===rowKey(g))} onChange={()=>toggle(g)}/></td>{tableCols.map(([key])=><td key={key} className={key.includes('Sales')?'num':''}>{key.includes('Sales')?millions(g[key]):g[key]??'—'}</td>)}</tr>)}</tbody></table>{!data.items.length&&<div className="empty-chart" role="status">No matching releases. Try other filters.</div>}</div><div className="pagination"><span>{data.total ? `${(data.page-1)*data.page_size+1}–${Math.min(data.page*data.page_size,data.total)} of ${number(data.total)}` : '0 records'}</span><div><button aria-label="Previous page" className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button><span>Page {page} of {Math.max(1,Math.ceil(data.total/size))}</span><button aria-label="Next page" className="secondary" disabled={page*size>=data.total} onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button></div></div></>}</RequestState>
   </Panel>
   {selected.length>0&&<Panel title="Release comparison" Icon={GitCompareArrows} className="comparison-panel" note="Compare reported global and regional sales"><div className="compare-grid">{selected.map(g=><div className="compare-card" key={rowKey(g)}><div className="comparison-title"><h3>{g.Name??'Unnamed game'}</h3><button className="icon-btn" aria-label={"Remove " + (g.Name ?? "Unnamed game") + " (" + g.Platform + ") from comparison"} onClick={()=>toggle(g)}><X size={16}/></button></div><p>{g.Platform} · {g.Genre} · {g.Year_of_Release??'Unknown year'}</p><strong className="compare-value">{millions(g.Global_Sales)}</strong>{[['NA_Sales','North America'],['EU_Sales','Europe'],['JP_Sales','Japan'],['Other_Sales','Other']].map(([k,l])=><div key={k} className="compare-region"><span>{l}</span><strong>{millions(g[k])}</strong></div>)}</div>)}</div></Panel>}
