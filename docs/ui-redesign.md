@@ -1,47 +1,40 @@
-# GameScope UI Redesign — Design Audit and Approved Plan
+# GameScope UI Redesign — Design Audit, Implementation and Review
 
-**Work package:** Phase A1 — Design Audit
+**Work package:** Phase A — UI Redesign (A1–A6)
+
 **Branch:** `feature/ui-redesign`
-**Review status:** Desktop and mobile design approved by the repository owner.
-**Implementation status:** Pending — A2 to A6.
+
+**Design review:** Desktop and mobile visual direction approved by the repository owner before implementation.
+
+**Implementation status:** Complete; final documentation and owner review pending.
+
+**Local verification date:** 1 January 2027
 
 ---
 
 ## 1. Objective and Scope
 
-The objective is to redesign GameScope into a distinctive, professional gaming analytics workspace that combines a recognizable gaming identity with clear and readable data visualizations.
-
-The final design balances visual personality with a neutral interface, ensuring that decorative elements complement rather than distract from analytical content.
-
-The approved desktop and mobile previews are the primary visual references for implementation.
+The redesign gives GameScope a distinctive gaming analytics identity while keeping historical market data readable, accurate and interactive. The approved neutral blue-and-white design combines a branded navigation shell, gaming illustrations, compact controls and a separate palette for chart categories.
 
 ### 1.1 Functional Boundaries
 
-The redesign must preserve:
+The redesign preserves all five navigation destinations, existing API contracts, historical dataset semantics, filters, search, sorting, pagination, comparison, sales prediction, diagnostics, assistant analytics, citations and fallback behavior.
 
-- All five navigation destinations.
-- Existing API contracts and data-fetching logic.
-- Dataset integrity and historical-data limitations.
-- Filtering, searching, sorting and pagination.
-- Game comparison functionality.
-- Sales prediction and model diagnostics.
-- Assistant responses, citations and fallback behavior.
-
-Backend configuration, trained models, notebooks, credentials and production deployment settings remain outside the UI redesign scope.
+Changes are concentrated in `frontend/src/App.jsx`, `frontend/src/styles.css` and the local visual/font assets in `frontend/src/sidebar-assets/`. The backend, trained models, notebooks, credentials and production hosting configuration are outside this work package. No production deployment or merge to the main branch is claimed.
 
 ---
 
-## 2. Current Interface and Before Evidence
+## 2. Before Evidence
 
-### 2.1 Desktop Overview
+### 2.1 Market Overview
 
-![Existing GameScope desktop dashboard](screenshots/ui-before-overview.webp)
+![Original desktop overview](screenshots/ui-before-overview.webp)
 
-The existing dashboard uses a blue horizontal navigation bar, cream page background, white rounded cards, blue chart series and a shared filter panel.
+The previous interface used a horizontal desktop navigation bar, a pale background, rounded white cards and primarily blue charts.
 
-The following baseline metrics were observed with the local API and unfiltered historical dataset.
+The following unfiltered baseline was observed using the local API:
 
-| Baseline metric | Displayed value |
+| Metric | Baseline value |
 |---|---:|
 | Release records | 16,719 |
 | Distinct titles | 11,562 |
@@ -50,340 +43,260 @@ The following baseline metrics were observed with the local API and unfiltered h
 | Genres | 12 |
 | Median sales | 0.17M |
 
-Sales values represent millions of copies, not monetary revenue.
+Sales are measured in millions of copies, not monetary revenue. Release records are game/platform records, not necessarily unique titles.
 
 ### 2.2 Mobile Navigation
 
-![Existing GameScope mobile navigation](screenshots/ui-before-mobile.webp)
+![Original mobile navigation](screenshots/ui-before-mobile.webp)
 
-The previous mobile interface includes an off-canvas navigation menu with five destinations and a close button.
+The existing mobile layout used an off-canvas navigation menu. Its displayed color treatment differed from the original local desktop screenshot; the cause of that difference was not independently established.
 
-The supplied mobile screenshot differs visually from the local desktop interface. The reason for this difference has not been independently established.
+### 2.3 Additional Earlier Interface Screenshots
+
+These earlier screenshots show a dark/teal visual variant with a sidebar and a smaller displayed data scope. They are retained as historical design evidence, not as a controlled comparison against the full-data local baseline in Section 2.1.
+
+#### Earlier Market Overview
+
+![Earlier dark desktop overview](screenshots/overview.webp)
+
+This screenshot displays 200 release records, 226.47M global copies, 8 platforms and 10 genres. The scope is different from the full-data baseline, so its KPI values are not used to assess whether the redesign preserves data.
+
+#### Earlier Mobile Overview
+
+![Earlier dark mobile overview](screenshots/mobile.webp)
+
+The earlier mobile screen displays the smaller dataset scope and stacked controls. The separate mobile navigation image in Section 2.2 shows the deployed interface's five destinations.
+
+#### Earlier Sales Prediction
+
+![Earlier sales prediction interface](screenshots/prediction.webp)
+
+The earlier screenshot displays an estimate of 2.846M copies for PS4, Action, Ubisoft and 2015. The later local test displays 0.411M for the same attributes (Section 6.2). This discrepancy is not attributed to the visual redesign: the earlier screenshot set also shows a different dataset scope, and equivalence of the model artifacts and execution environments has not been established. A controlled same-model comparison would be required before claiming identical numerical prediction results.
+
+#### Earlier Ask GameScope
+
+![Earlier assistant interface with evidence-only fallback](screenshots/assistant.webp)
+
+The earlier assistant screenshot already displays an evidence-only fallback, with a message stating that local AI generation was unavailable or disabled, and shows source extracts and dataset analytics. This establishes that fallback behavior was observed before the UI redesign; it does not establish that the earlier and current environments had exactly the same configuration or failure cause.
 
 ---
 
-## 3. Design Research and Reference Comparison
+## 3. Design Research and Approval
 
 ### 3.1 Initial Inspiration
 
-The initial design research considered the following references:
-
-- [Kombai Dashboard Reference](https://agent.kombai.com/kombai-inspiration-library/app-pages/dashboards/web/18/index.html)
-- [UnitGuard-PK](https://unitguard-pk.onrender.com/)
-- [Alternative GameScope Dashboard](https://gamescope.up.railway.app/)
-
-These references informed navigation structure, information hierarchy, card organization, typography and dashboard readability.
-
-Their proprietary assets, branding and source code must not be copied.
+The research considered the [Kombai dashboard reference](https://agent.kombai.com/kombai-inspiration-library/app-pages/dashboards/web/18/index.html), [UnitGuard-PK](https://unitguard-pk.onrender.com/) and an [alternative student GameScope dashboard](https://gamescope.up.railway.app/). The references informed general information hierarchy, sidebar structure and panel organization. Their proprietary source code, branding and exact interface were not adopted.
 
 ### 3.2 Design Evolution
 
-Multiple visual concepts and color combinations were explored before selecting the final design.
+Multiple palettes and layouts were explored. The initial sage-green direction was superseded by an approved blue-and-white concept. Repository-owner feedback emphasized a distinct gaming personality, illustrated sidebar, controller artwork, subtle KPI artwork and a neutral content area that directs attention to real data and charts.
 
-The initial sage-green proposal was superseded by the approved neutral blue-and-white gaming theme.
-
-The repository owner's feedback emphasized:
-
-- A distinctive gaming personality.
-- Illustrated sidebar artwork.
-- Gaming controller illustrations.
-- Subtle artwork within KPI cards.
-- Neutral content surfaces.
-- Clear and readable charts.
-- Visual differentiation from other student dashboards.
-
-### 3.3 Final Design Comparison
-
-| Design area | Existing interface | Approved redesign |
+| Design area | Before | Implemented direction |
 |---|---|---|
-| Navigation | Horizontal desktop navigation | Illustrated vertical sidebar |
-| Background | Cream | Neutral off-white |
-| Typography | Existing sans-serif hierarchy | Bold headings and compact analytical labels |
-| Header | Plain page heading | Gaming controller illustration and mountain accents |
-| KPI cards | Plain white cards | White cards with colored icons and subtle artwork |
-| Charts | Predominantly blue | Coordinated multicolor visualization palette |
-| Chart panels | Plain white containers | Blue headers and neutral plotting surfaces |
-| Mobile | Existing off-canvas navigation | Approved responsive gaming-themed drawer |
-| Identity | General analytics dashboard | Distinct gaming analytics workspace |
+| Navigation | Horizontal desktop bar | Illustrated navy desktop sidebar and responsive drawer |
+| Typography | General sans-serif | Bold split-color headings and condensed navigation labels |
+| Colors | Cream, white and blue | Neutral canvas, navy, blue and separate categorical chart accents |
+| Header | Plain title | Market Overview controller artwork and consistent titled workspaces |
+| KPI cards | Plain cards | Color-coded icons, decorative accents and real API-driven values |
+| Charts | Standard white panels | Blue panel headers, readable chart units and multicolor categories |
+| Mobile | Off-canvas menu | Matching branding, responsive cards, stacked panels and drawer |
+
+### 3.3 Approved Design References
+
+![Approved desktop concept](design-references/approved-desktop.jpeg)
+
+![Approved mobile concept](design-references/approved-mobile.jpeg)
+
+The approved concepts are visual targets, not screenshots of the live implementation. The illustration and decorative crops derive from the approved GameScope concept. The implemented interface uses live React components, not a static dashboard screenshot.
+
+The target retained the navy sidebar, light-blue selected navigation, controller branding, mountain and flag artwork, colored KPI decorations and responsive panel arrangement. The live implementation adapts labels, chart shapes, figures and controls to the existing dataset and functionality rather than reproducing illustrative mockup values.
 
 ---
 
-## 4. Final Approved Design References
+## 4. Visual System and Implementation
 
-### 4.1 Desktop Design
+### 4.1 Palette
 
-![Final approved desktop design](design-references/approved-desktop.jpeg)
+Representative approved colors reflected in the stylesheet include the following. Some surfaces and gradients use additional related shades.
 
-The approved desktop design establishes the following visual direction:
-
-- Persistent dark navy sidebar.
-- GameScope branding and controller logo.
-- Numbered navigation with recognizable icons.
-- Light blue active navigation state.
-- Layered blue mountain artwork and gaming flag.
-- Neutral main content background.
-- Gaming controller illustration in the page header.
-- Compact filter controls and reset action.
-- Four prominent KPI cards.
-- Subtle gaming and analytics artwork inside cards.
-- Blue chart panel headers.
-- Multicolored data visualizations.
-- Clearly presented analytical insights.
-
-### 4.2 Mobile Design
-
-![Final approved mobile design](design-references/approved-mobile.jpeg)
-
-The approved mobile design preserves the desktop visual identity while adapting the layout to smaller screens.
-
-The mobile implementation includes:
-
-- Compact branded header.
-- Hamburger navigation button.
-- Collapsible sidebar drawer.
-- Matching mountain artwork and gaming flag.
-- Responsive controller illustration.
-- Compact filter arrangement.
-- Two-column KPI card grid where space permits.
-- Vertically stacked chart panels.
-- Readable chart legends and labels.
-- Accessible navigation close control.
-
-### 4.3 Design Lock
-
-Both desktop and mobile previews have been approved by the repository owner.
-
-The approved references supersede earlier design proposals.
-
-The following elements must remain visually consistent with the approved previews:
-
-- Color palette.
-- Sidebar appearance.
-- Mountain and flag artwork.
-- Controller illustration.
-- KPI card artwork.
-- Typography hierarchy.
-- Chart styling.
-- Panel arrangement.
-- Mobile navigation behavior.
-
-Any material visual deviation must be discussed with the repository owner before adoption.
-
-The previews are design targets rather than evidence of an already implemented interface.
-
----
-
-## 5. Approved Visual Direction and Design Tokens
-
-### 5.1 Interface Palette
-
-The following implementation tokens approximate the colors in the approved previews. Exact shades will be refined against the reference images during A2.
-
-| Token | Initial implementation value | Purpose |
+| Color | Value | Role |
 |---|---|---|
-| Navy | `#0B2340` | Sidebar and primary dark surfaces |
-| Deep blue | `#123B63` | Sidebar gradients and branding |
-| Primary blue | `#1463C7` | Buttons and interactive elements |
-| Panel blue | `#19578E` | Chart panel headers |
-| Light blue | `#9EDCF8` | Active navigation and accents |
-| Canvas | `#F5F7FA` | Main workspace background |
-| Surface | `#FFFFFF` | Cards and input surfaces |
-| Text | `#10243D` | Main text and headings |
-| Muted text | `#526477` | Secondary labels |
-| Border | `#D2DAE5` | Card and control boundaries |
+| Primary blue | `#1463C7` | Actions and interactive accents |
+| Navy text | `#10243D` | Headings and primary text |
+| Muted slate | `#526477` | Descriptions and secondary labels |
+| White | `#FFFFFF` | Cards and controls |
+| Blue | `#1670E8` | Chart series |
+| Teal | `#08B3B5` | Chart categories |
+| Amber | `#FFA51F` | Chart categories |
+| Purple | `#8860E8` | Chart categories |
 
-These values are implementation estimates, not independently verified exact color samples.
+The interface uses neutral content surfaces and a distinct chart palette. Labels, legends and numerical values provide meaning in addition to color.
 
-### 5.2 Data Visualization Palette
+### 4.2 Typography, Artwork and Layout
 
-The visualization palette is separate from the neutral interface palette.
+- Barlow Condensed is used for the gaming-inspired sidebar navigation; locally bundled Roboto is used for dashboard text, alongside the existing heading font stack.
+- Font license notices are included with the bundled assets.
+- Decorative controller, mountain, flag and KPI artwork is integrated separately from interactive controls and real data.
+- Blue chart headers and consistent card borders distinguish content groups.
+- The mobile layout retains the same visual identity with a branded compact header, collapsible sidebar, responsive filter controls, paired KPI cards where space permits and stacked charts.
 
-| Color | Initial value | Intended use |
+### 4.3 Completed Work Units
+
+| Work unit | Implementation |
+|---|---|
+| A1 — Design audit | Recorded the original interface, compared references and preserved approved desktop/mobile concepts. |
+| A2 — Design tokens | Established the shared visual palette, chart colors and styling direction. |
+| A3 — Application shell | Redesigned navigation, branding, sidebar artwork, page titles and responsive mobile drawer. |
+| A4 — Market Overview and EDA | Restyled filters, KPI cards, charts, legends and analytical panels. |
+| A5 — Game Library and prediction | Restyled the library table, search and comparison controls, pagination, prediction form, estimates and diagnostics; extended consistent EDA styling. |
+| A6 — Assistant | Restyled the conversation, suggested questions, input, new-conversation control, analytics cards, response modes and expandable source citations. |
+
+The main components remain `App`, `Heading`, `FilterBar`, `Overview`, `Insights`, `Metric`, `Panel`, `GameLibrary`, `Prediction`, `Diagnostics`, `Assistant` and `AssistantReply`.
+
+---
+
+## 5. Implemented Desktop and Mobile Interface
+
+The following seven images are actual application screenshots captured locally after the redesign, not approved concept mockups. The desktop captures show the running local frontend and API-online status. The mobile captures show the compact header, responsive overview and open drawer. Image paths follow the filenames listed in the repository’s screenshot directory.
+
+### 5.1 Market Overview
+
+![Redesigned Market Overview](screenshots/after-ui-Market%20Overview.png)
+
+The overview presents release records, global sales, platforms and genres, with median sales and distinct-title context retained. Compact platform, genre and year controls, the publisher filter and reset action preserve the existing market filtering capability. The regional donut reports the sum of regional sales (8,916.06M in the screenshot), distinct from the global-sales KPI (8,920.3M); the values are not forced to match.
+
+### 5.2 EDA Insights
+
+![Redesigned EDA Insights](screenshots/after-ui-EDA%20Insights.png)
+
+The EDA page shares the redesigned typography and panel styling while maintaining the existing sales-distribution, review-score and model-related analytical content. The screenshot shows a median of 0.17M, a mean of 0.53M and 1,892 high outliers, with critic and player review coverage reported separately.
+
+### 5.3 Game Library
+
+![Redesigned Game Library](screenshots/after-ui-Game%20Library.png)
+
+Search, sortable columns, release records, regional sales, pagination and comparison controls remain available.
+
+### 5.4 Sales Prediction
+
+![Redesigned Sales Prediction](screenshots/after-ui-Sales%20Prediction.png)
+
+The screenshot shows the prediction form, its ready-for-prediction state and the held-out model performance section. The historical-data limitation and out-of-training-period warnings remain visible when an estimate is requested, as observed during the separate manual prediction check.
+
+### 5.5 Ask GameScope
+
+![Redesigned Ask GameScope](screenshots/after-ui-Ask%20GameScope.png)
+
+The screenshot shows the assistant welcome state, suggested-question cards, new-conversation control and shared market filters. Separate manual request tests showed conversation bubbles, response-mode labels, dataset analytics and expandable citations; see Sections 6.3 and 7.
+
+### 5.6 Mobile Overview and Navigation
+
+| Mobile overview | Mobile sidebar |
+|---|---|
+| ![Responsive Market Overview](screenshots/after-ui-Mobile%20Overview.png) | ![Responsive navigation drawer](screenshots/after-ui-Mobile%20Sidebar.png) |
+
+---
+
+## 6. Data Integrity and Functional Preservation
+
+### 6.1 Actual Data Rather Than Mockup Values
+
+The live unfiltered overview continued to display 16,719 release records, 8,920.3M global copies, 31 platforms and 12 genres. The median per release remains 0.17M and the unfiltered distinct-title count is 11,562. Some metrics are now represented as supporting text in the KPI cards rather than using the previous card arrangement.
+
+The chart shapes and numerical values are generated from the API rather than copied from the approved illustrations. Sales values remain in millions of copies. Observed sales grouped by release year do not represent annual revenue or a guaranteed lifetime total.
+
+### 6.2 Prediction Example
+
+During local verification, selecting platform PS4, genre Action, publisher Ubisoft and release year 2015 produced an estimate of 0.411M copies (approximately 411,175 copies). The existing warning for a year outside the model's training period remained visible.
+
+The Random Forest was trained through 2013 and tested on 2014–2015 releases. The estimate is based on historical data, not a guaranteed forecast or revenue prediction.
+
+### 6.3 Assistant Behavior
+
+The dataset analytics response displayed the unfiltered 16,719 records and 8,920.30M global copies. In the observed example, Action ranked highest among the displayed genres, at 1,745.27M copies.
+
+For a model explanation question, the assistant displayed an evidence-only fallback and three retrieved sources. A source was expanded successfully. A generated answer was unavailable in the local environment; this limitation is recorded in Section 7.3.
+
+---
+
+## 7. Verification Results and Known Limitations
+
+### 7.1 Manual Functional and Responsive Checks
+
+The following results reflect local screenshots, terminal output and manual checks reported by the contributor. They are not an exhaustive automated test suite.
+
+| Check | Result | Evidence / scope |
 |---|---|---|
-| Blue | `#1670E8` | Primary chart series |
-| Teal | `#08B3B5` | Secondary categories |
-| Amber | `#FFA51F` | Additional categories |
-| Purple | `#8860E8` | Additional categories |
-| Sky blue | `#38A9E8` | Additional chart series |
-| Pink | `#C94DB0` | Additional categories where required |
+| Five navigation destinations | Pass | All pages opened during local manual testing. |
+| Market filters and reset | Pass (reported) | Platform/genre filtering and reset checked. |
+| Game library | Pass (reported) | Search, sorting, pagination, comparison and rows-per-page checked. |
+| EDA filters and panels | Pass (reported) | Filtered charts, reset and diagnostics checked. |
+| Prediction interaction | Pass | PS4/Action/Ubisoft/2015 estimate and warning observed locally; numerical equivalence to an earlier screenshot with unverified environment/model is not established. |
+| Assistant analytics | Pass | Dataset breakdown displayed. |
+| Source retrieval, citation display and expansion | Pass | Three citations and expansion observed. |
+| Evidence-only fallback | Pass | Fallback displayed with its limitation explicitly stated. |
+| New conversation | Partially verified | Welcome state displayed; reset action was not independently confirmed. |
+| Gemini-generated answer | Blocked locally | Generation unavailable; see Section 7.3. |
+| Responsive widths 360, 768, 1440 px | Pass (reported) | Manual checks of navigation, charts, control layout and table scrolling. |
+| Detailed accessibility and keyboard audit | Not fully verified | Focus styling implemented; formal contrast, keyboard and assistive-technology testing remains outstanding. |
+| Invalid/custom year ranges, publisher filter edge cases, error/loading/empty states | Not exhaustively verified | Retain for formal regression checklist. |
+| Automated lint/test scripts | Not recorded | No execution result claimed. |
 
-Category colors should remain consistent across related visualizations.
+### 7.2 Production Build
 
-Charts must include readable labels, legends and units. Color must not be the only method of communicating meaning.
+Command executed from the frontend directory:
 
-### 5.3 Typography and Component Styling
+```bash
+npm run build
+```
 
-- Bold, readable sans-serif headings.
-- Compact uppercase section labels.
-- Clear hierarchy between headings, values and descriptions.
-- Prominent numerical values with tabular alignment where appropriate.
-- Moderate corner radii.
-- Subtle borders and shadows.
-- Consistent spacing and alignment.
-- Visible keyboard focus states.
+| Build observation | Result |
+|---|---|
+| Vite | 6.4.6 |
+| Modules transformed | 1,994 |
+| Build outcome | Success |
+| Build time | 7.01 s |
+| Main CSS output | 55.49 kB (11.84 kB gzip) |
+| Main JS output | 646.44 kB (181.34 kB gzip) |
+| Working tree after implementation build | Clean; synchronized with the configured remote branch |
 
-Typography, spacing and component dimensions will be refined against the approved previews.
+Vite reported a non-blocking warning for chunks larger than 500 kB after minification. The build completed successfully. Bundle optimization can be evaluated separately.
 
-### 5.4 Gaming Artwork
+### 7.3 Known Local Assistant Configuration Limitation
 
-The approved visual identity includes:
+The model-explanation request returned an evidence-only fallback rather than a generated answer. Backend logs showed:
 
-- Layered blue mountain scenery.
-- Gaming flag illustration.
-- Gaming controller header artwork.
-- Controller, chart and geometric card decorations.
-- Small gaming-themed branding accents.
+```text
+RAG fallback provider=ollama error=ConnectionError status=None
+```
 
-Artwork must be implemented as separate visual assets or reusable decorative components.
+The backend defaults to Ollama when no provider override is configured. The local repository root had no `.env` file, and the Ollama executable was not found on PATH. Existing code contains a Gemini adapter, but Gemini generation was not configured or verified in this local test.
 
-The dashboard must not be implemented as a static screenshot.
-
-Decorative artwork must not obscure analytical content, interfere with interactions or introduce misleading data.
-
----
-
-## 6. Component Map and Implementation Plan
-
-The existing primary frontend files are:
-
-- `frontend/src/App.jsx`
-- `frontend/src/styles.css`
-
-Existing React components and API integrations will be reused wherever practical.
-
-| Work unit | Existing components | Planned changes |
-|---|---|---|
-| A2 — Design tokens | Shared CSS and chart color constants | Establish approved palette, typography, spacing, borders and interaction states |
-| A3 — Application shell | `App`, navigation, top bar, `Heading` | Implement illustrated sidebar, branded header and responsive mobile drawer |
-| A4 — Overview and EDA | `FilterBar`, `Overview`, `Insights`, `Metric`, `Panel`, chart helpers | Redesign KPI cards, filters, chart panels, legends and analytical insights |
-| A5 — Library and prediction | `GameLibrary`, `RegionalTable`, `Prediction`, `Diagnostics` | Restyle tables, comparison controls, pagination, prediction forms and diagnostics |
-| A6 — Assistant | `Assistant`, `AssistantReply`, `RequestState` | Restyle conversation, input, citations, loading and fallback states |
-
-The approved overview design establishes the shared visual language for the remaining application pages.
-
-Detailed layouts for those pages will follow the same approved visual identity without removing existing functionality.
+This is consistent with a local provider configuration issue, not evidence of a visual regression. The supplied earlier assistant screenshot (Section 2.3) already shows evidence-only fallback and unavailable local generation. This is direct historical screenshot evidence of the fallback before redesign, although the earlier failure mechanism has not been independently confirmed. The UI still displays sources, fallback feedback and dataset analytics. The redesign does not modify provider configuration, secrets or production deployment settings. Any provider setup or backend changes should be reviewed separately with the repository owner.
 
 ---
 
-## 7. Data Integrity and Functional Preservation
+## 8. Review and Handover
 
-The approved design previews contain illustrative dashboard values and chart shapes.
+- [x] A1 — Audit and approved visual direction.
+- [x] A2 — Shared design tokens.
+- [x] A3 — Desktop/mobile shell and typography.
+- [x] A4 — Market dashboard styling.
+- [x] A5 — EDA, library, prediction and diagnostics styling.
+- [x] A6 — Assistant visual implementation.
+- [x] Local production build.
+- [x] Basic manual functional and responsive verification.
+- [x] Capture seven actual after screenshots.
+- [ ] Finalize README preview updates.
+- [ ] Complete formal QA checklist and additional edge/accessibility checks in the designated quality phase.
+- [ ] Submit the branch for repository-owner review and approval; merge only after authorization.
 
-The implemented dashboard must display actual values returned by the existing API.
-
-In particular:
-
-- Global sales must reflect the selected dataset and filters.
-- Release records must not be mislabeled as distinct games.
-- Chart values must not be copied from the mockups.
-- Historical sales trends must retain accurate year labels and units.
-- Insights must be supported by actual analytical results.
-- Existing publisher and year-range filters must remain available.
-- Existing median sales and other analytical metrics must remain accessible.
-- Prediction outputs must come from the existing trained model.
-- Assistant citations must remain connected to actual sources.
-
-Visual matching must not compromise data accuracy or functionality.
+The contributor's subsequent documentation and quality work should follow the repository owner's work-package guidance and record actual verification results. The design implementation is not a claim that all project documentation, production deployment or formal QA requirements are complete.
 
 ---
 
-## 8. Acceptance and Verification Plan
+## 9. Conclusion
 
-### 8.1 Visual Verification
+GameScope now has a consistent gaming-inspired analytics interface on desktop and mobile. The redesign maintains the existing data-driven workflow, preserves historical-data caveats and provides clearer navigation, filters, analytical cards, charts, predictions and assistant feedback.
 
-- Compare the implemented desktop dashboard against the approved desktop preview.
-- Compare the mobile layout against the approved mobile preview.
-- Verify palette consistency across all five pages.
-- Verify sidebar, controller and KPI artwork.
-- Verify typography, spacing, alignment and panel styling.
-- Record any necessary deviations from the approved references.
-
-### 8.2 Responsive Verification
-
-Test the application at:
-
-- 360 px — Mobile.
-- 768 px — Tablet.
-- 1440 px — Desktop.
-
-Verify that:
-
-- Navigation remains accessible.
-- Mobile drawer opens and closes correctly.
-- KPI cards resize appropriately.
-- Charts remain readable.
-- Controls are not clipped.
-- Wide tables support local horizontal scrolling.
-- The page does not introduce unintended horizontal overflow.
-
-### 8.3 Functional Regression Testing
-
-- Verify all five navigation destinations.
-- Compare identical filter results before and after the redesign.
-- Verify genre, platform, publisher and year filters.
-- Verify reset behavior and invalid year ranges.
-- Verify game search, sorting and pagination.
-- Verify game comparison.
-- Verify sales prediction and model diagnostics.
-- Verify assistant responses and citations.
-- Verify new-chat behavior.
-- Verify loading, empty, error and fallback states.
-
-### 8.4 Accessibility and Build Verification
-
-- Verify keyboard navigation.
-- Verify visible focus indicators.
-- Check text and control contrast.
-- Check accessible labels.
-- Run `npm run build`.
-- Run existing lint and test scripts where available.
-- Record actual results in the QA checklist.
-
-### 8.5 Documentation and Handover
-
-- Preserve original before screenshots.
-- Capture actual implemented desktop and mobile screenshots.
-- Update README interface previews.
-- Document known limitations.
-- Submit the completed branch for repository owner review.
-
----
-
-## 9. Review Status and Progress
-
-### 9.1 Phase A1 — Design Audit
-
-- [x] Inspect existing frontend structure.
-- [x] Record before screenshots.
-- [x] Inspect initial design inspiration.
-- [x] Compare alternative design directions.
-- [x] Receive repository owner feedback.
-- [x] Finalize desktop design.
-- [x] Finalize mobile design.
-- [x] Obtain owner approval for the final visual direction.
-- [x] Preserve approved design reference images.
-- [x] Update the design audit and implementation plan.
-
-### 9.2 Remaining Implementation
-
-- [ ] A2 — Design tokens and shared styles.
-- [ ] A3 — Navigation and application shell.
-- [ ] A4 — Market Overview and EDA.
-- [ ] A5 — Game Library and Sales Prediction.
-- [ ] A6 — Ask GameScope interface.
-- [ ] Responsive and accessibility verification.
-- [ ] Functional regression testing.
-- [ ] README and screenshot updates.
-- [ ] Final pull request and owner review.
-
----
-
-## 10. Conclusion
-
-The final approved GameScope redesign combines a neutral analytical interface with a distinctive gaming-inspired visual identity.
-
-The approved desktop and mobile references establish the visual targets for implementation.
-
-Phase A1 documents the design decisions and approval. It does not claim that the redesigned interface has already been implemented or tested.
-
-The next work unit is A2 — Design Tokens and Shared Styles.
+The implementation and local build are complete. The branch remains subject to repository-owner review, final documentation and the separately recorded verification limitations.
