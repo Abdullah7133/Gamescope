@@ -6,13 +6,22 @@ An interactive video game market analytics platform for exploring historical sal
 
 GameScope brings exploratory data analysis, historical sales prediction and a source-aware research assistant into a responsive, gaming-inspired workspace. Sales are expressed in millions of copies, not monetary revenue.
 
+## Team Members
+
+GameScope is a two-member university data science project. Both team members share responsibility for reviewing, testing and explaining the complete application.
+
+| Team member | GitHub | Main contributions |
+|---|---|---|
+| **Afnan Fatima** | [@afnanfatima123](https://github.com/afnanfatima123) | Data inspection, cleaning and EDA revision contributions; responsive frontend redesign (Phase A); technical and user documentation (Phase B); accessibility, regression testing and QA handover (Phase C). |
+| **Abdullah Anwar** | [@Abdullah7133](https://github.com/Abdullah7133) | Repository ownership and project coordination; integrated application, backend and deployment maintenance; AI provider integration and troubleshooting; code review and merging approved contributions. |
+
 ## Project Links
 
 - Repository: [Abdullah7133/Gamescope](https://github.com/Abdullah7133/Gamescope)
 - Hosted dashboard: [GameScope](https://gamescope-seven.vercel.app/)
 - Local setup: [Windows application setup](docs/application_setup.md)
 
-The UI redesign (A1–A6) has been merged into the main branch. The screenshots below show the redesigned local application. Hosted availability and the production deployment of the merged redesign have not been independently revalidated.
+The UI redesign, project documentation and frontend quality work (Phases A–C) have been reviewed and merged into the main branch. The screenshots below show the redesigned local application. The repository maintainer has reported successful hosted dashboard and prediction verification; the Phase C test results in the QA checklist are local results.
 
 ## Interface Preview — Redesigned Dashboard
 
@@ -48,6 +57,7 @@ See the [UI redesign audit, before/after evidence and verification results](docs
 - **Sales Prediction:** estimate historical global copies using the exported Random Forest model and inspect held-out performance and limitations.
 - **Ask GameScope:** dataset-derived analytics, retrieval-augmented answers when generation is configured, clickable source citations and explicit evidence-only fallback.
 - **Responsive interface:** desktop sidebar and mobile drawer, readable cards and charts, and consistent controls across all five pages.
+- **Accessibility and feedback:** keyboard navigation, visible focus, accessible table scrolling, improved filter dropdowns, automatic API health checks, and retry handling for failed requests.
 - **REST API:** analytical and predictive services provided by FastAPI.
 
 ## Technology Stack
@@ -69,7 +79,7 @@ See the [UI redesign audit, before/after evidence and verification results](docs
 - Git and Python with pip.
 - Node.js and npm (required for the React frontend).
 - The original Kaggle dataset and sufficient storage for the generated artifacts.
-- Optional: Ollama for local generated RAG answers, or a configured Gemini provider. Docker Desktop is only needed for the container-based setup.
+- Optional: a configured RAG provider (Ollama, Gemini or opt-in xAI Grok) for generated assistant answers. Docker Desktop is only needed for the container-based setup.
 
 Use the Python environment that generated the model, or regenerate the model using the environment in which it will be served.
 
@@ -204,6 +214,7 @@ Gamescope/
 | [Hosted RAG notes](docs/hosted_rag.md) | Hosted assistant configuration |
 | [Render setup](docs/render_setup.md) | Existing alternative deployment template |
 | [UI redesign](docs/ui-redesign.md) | Design rationale and before/after evidence |
+| [Frontend QA checklist](docs/qa-checklist.md) | Responsiveness, accessibility, functional regression tests, build results and known limitations |
 
 ## Development Roadmap
 
@@ -224,8 +235,9 @@ Gamescope/
 - [x] Backend suite passed 29 tests including simulated provider failures and fallback
 - [x] React production build and browser smoke tests with synthetic fixtures
 - [x] UI redesign implementation (A1–A6), local build and basic manual real-data checks
-- [x] [Frontend regression and accessibility checks](docs/qa-checklist.md) with limitations recorded
-- [ ] Verify configured generated assistant responses and Docker on the project machine
+- [x] Phase C: [frontend regression, responsive and accessibility checks](docs/qa-checklist.md), with identified issues addressed and limitations recorded
+- [x] Phase C quality and handover pull request merged
+- [x] AI provider troubleshooting and integration updates
 - [x] Repository-owner merge of the redesigned interface
 - [x] Confirmed hosted redesign, dashboard and live prediction
 - [x] Phase B project documentation (B1–B5): setup, architecture/API, data/model, deployment and illustrated user guide
@@ -245,19 +257,42 @@ Final held-out test results (2014–2015):
 
 The model improves on the baseline but has limited predictive accuracy. Sales estimates are based on historical data and should not be treated as reliable forecasts for modern releases. See the [ML notebook](notebooks/04_machine_learning.ipynb) for the full methodology and limitations.
 
-## Project Status
+## Project Status and Verification
 
-Under active development. The machine learning and integrated application implementations are complete, and the redesigned frontend has passed a local production build and basic manual checks of the market dashboard, EDA, library, prediction, assistant analytics, fallback and responsive layout. The hosted redesign and live predictions have been verified. See the QA checklist for remaining limitations.
+GameScope's integrated application is implemented. Phases A, B and C have been reviewed and merged into `main`. The project remains maintainable through the existing documentation, issue tracking and normal review workflow.
 
-### Local Verification and Known Limitations
+### Partner contribution milestones
+
+| Phase | Scope | Status |
+|---|---|---|
+| A (A1–A6) | UI design audit, responsive redesign and visual evidence | Merged |
+| B (B1–B5) | Setup, architecture, API, ML methodology, deployment and illustrated user guide | Merged |
+| C (C1–C3) | Responsive verification, accessibility, interface feedback and regression testing | Merged |
+
+### Quality assurance
+
+| Check | Recorded result |
+|---|---|
+| Responsive layouts | Manually verified at 360, 768 and 1440 px in Chrome DevTools |
+| Core application workflows | All five pages checked manually, with limitations recorded |
+| Frontend production build (Phase C) | Passed — Vite 6.4.6, 1,994 modules, 6.95 seconds |
+| Existing backend tests (Phase C) | 25/25 passed |
+| Backend tests after provider updates | 29 tests passed, as reported in the latest repository documentation |
+| Frontend lint/test scripts | No separate scripts available at the Phase C checkpoint |
+
+For the detailed point-in-time test results, evidence and unresolved items, see the [Phase C QA checklist](docs/qa-checklist.md) and [UI redesign verification record](docs/ui-redesign.md).
+
+### Assistant provider status
+
+The repository maintainer has reported resolving the AI generation issue identified during Phase C. GameScope supports Ollama and Gemini, and includes an opt-in xAI Grok provider as documented in the current repository. The optional Grok integration provides an additional provider choice.
+
+Generated responses depend on the selected provider, model, credentials and service availability. Refer to the [hosted RAG guide](docs/hosted_rag.md) for configuration. The Phase C QA checklist remains a historical record of the checks performed before the provider update.
+
+### Known limitations
 
 - The dataset is a historical 2016 snapshot; incomplete review coverage, missing release years and skewed sales limit interpretation. Sales grouped by release year are not annual revenue or complete lifetime sales.
-- Model estimates do not account for budget, marketing, franchise strength, or modern market shifts; the held-out results indicate limited explanatory power.
-
-- `npm run build`: successful with Vite 6.4.6 (1,994 modules, 7.01 seconds). A non-blocking warning was reported for a JavaScript bundle larger than 500 kB.
-- Dataset analytics and source citations were observed working locally.
-- Generated assistant responses were unavailable in the local environment. The Ollama provider reported a connection error, while evidence-only fallback displayed retrieved sources. Earlier interface screenshots also show fallback behavior. Gemini/provider setup is a separate configuration task, not part of the visual redesign.
-- Formal keyboard, accessibility and edge-case checks, full RAG generation, and Docker verification remain outstanding.
-- The redesign does not change backend API contracts, the trained model, datasets, credentials or production deployment settings.
-
-For the detailed review record, see [UI redesign and local verification](docs/ui-redesign.md).
+- Model estimates do not account for budget, marketing, franchise strength or modern market shifts; held-out results indicate limited explanatory power.
+- The final Phase C build succeeded with a non-blocking JavaScript bundle-size warning (649.73 kB minified; 182.24 kB gzip).
+- Phase C backend tests emitted a dependency deprecation warning for `langchain-community`; the maintenance follow-up is recorded in the QA checklist.
+- Responsive and keyboard checks were performed manually, not as a complete WCAG, screen-reader or physical-device audit. Physical-device and Docker verification were not included in the Phase C test scope.
+- Keep API keys in server-side environment configuration; never commit secrets. The frontend redesign and quality work did not change the trained model, datasets or backend API contracts.
