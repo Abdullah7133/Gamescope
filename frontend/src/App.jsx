@@ -26,6 +26,39 @@ function useRequest(url) {
   return { ...state, retry: () => setRevision(r => r + 1) }
 }
 
+// Recheck the lightweight health endpoint without clearing visible page data.
+function useHealth() {
+  const [state, setState] = useState({ loading: true, data: null, error: '' })
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    let active = true, timer, controller, timeout
+    const check = async () => {
+      controller = new AbortController()
+      timeout = setTimeout(() => controller.abort(), 5000)
+      try {
+        const data = await api('/api/health', { signal: controller.signal })
+        if (active) setState({ loading: false, data, error: '' })
+      } catch (error) {
+        if (active) setState({ loading: false, data: null, error: error.name === 'AbortError' ? 'Health check timed out.' : error.message })
+      } finally {
+        clearTimeout(timeout)
+        if (active) timer = setTimeout(check, 10000)
+      }
+    }
+    check()
+    return () => {
+      active = false
+      clearTimeout(timer)
+      clearTimeout(timeout)
+      controller?.abort()
+    }
+  }, [revision])
+  return { ...state, retry: () => {
+    setState({ loading: true, data: null, error: '' })
+    setRevision(r => r + 1)
+  } }
+}
+
 function RequestState({ state, children }) {
   if (state.error) return <div className="notice error" role="alert"><strong>Unable to load</strong><p>{state.error}</p><button className="secondary" onClick={state.retry}>Retry</button></div>
   if (state.loading) return <div className="skeleton-panel" role="status"><span className="spinner" /> Loading live data…</div>
@@ -46,12 +79,22 @@ function App() {
   const [filters, setFilters] = useState(emptyFilters)
   const [menuOpen, setMenuOpen] = useState(false)
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 900px)').matches)
-  const menuButton = useRef(null), sidebarRef = useRef(null)
-  const health = useRequest('/api/health')
+  const menuButton = useRef(null), sidebarRef = useRef(null), mainRef = useRef(null), contentRef = useRef(null)
+  const previousPage = useRef(page), searchRequested = useRef(false)
+  const health = useHealth()
   const options = useRequest('/api/options')
   const validRange = !filters.year_from || !filters.year_to || +filters.year_from <= +filters.year_to
   const q = queryString(filters)
   const go = id => { setPage(id); setMenuOpen(false); window.scrollTo(0,0) }
+  const goToSearch = () => {
+    if (page === 'games') {
+      const target = contentRef.current?.querySelector('#game-search') || contentRef.current
+      target?.focus()
+    } else {
+      searchRequested.current = true
+      go('games')
+    }
+  }
   useEffect(() => {
     const media = window.matchMedia('(max-width: 900px)')
     const update = () => { setMobile(media.matches); if (!media.matches) setMenuOpen(false) }
@@ -62,6 +105,8 @@ function App() {
     if (!mobile || !menuOpen) return
     const oldOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    const main = mainRef.current
+    main.inert = true
     const items = () => [...sidebarRef.current.querySelectorAll('button, a[href]')]
     items()[0]?.focus()
     const key = e => {
@@ -73,10 +118,33 @@ function App() {
       }
     }
     document.addEventListener('keydown', key)
-    return () => { document.body.style.overflow = oldOverflow; document.removeEventListener('keydown', key); menuButton.current?.focus() }
+    return () => {
+      main.inert = false
+      document.body.style.overflow = oldOverflow
+      document.removeEventListener('keydown', key)
+      if (window.matchMedia('(max-width: 900px)').matches) menuButton.current?.focus()
+      else sidebarRef.current?.querySelector('[aria-current="page"]')?.focus()
+    }
   }, [mobile, menuOpen])
+  useEffect(() => {
+    if (previousPage.current !== page) {
+      previousPage.current = page
+      const search = searchRequested.current && page === 'games'
+        ? contentRef.current?.querySelector('#game-search')
+        : null
+      searchRequested.current = false
+      if (search) {
+        search.focus()
+        return
+      }
+      const heading = contentRef.current?.querySelector('h1')
+      if (heading) heading.focus({ preventScroll: true })
+      else contentRef.current?.focus({ preventScroll: true })
+    }
+  }, [page])
   const current = nav.find(x => x[0] === page)
   return <div className="shell">
+    {!(mobile && menuOpen) && <a className="skip-link" href="#workspace-content" onClick={e=>{e.preventDefault();contentRef.current?.focus();contentRef.current?.scrollIntoView({block:"start"})}}>Skip to page content</a>}
     {mobile && menuOpen && <div className="drawer-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true"/>}
     <aside ref={sidebarRef} id="workspace-navigation" className={`sidebar ${menuOpen ? 'open' : ''}`} role={mobile && menuOpen ? 'dialog' : undefined} aria-modal={mobile && menuOpen ? true : undefined} aria-label="GameScope navigation">
       <button className="icon-btn close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}><X/></button>
@@ -85,11 +153,12 @@ function App() {
       <div className="sidebar-landscape"><SidebarArt/></div>
       <div className="side-bottom"><strong>GAMESCOPE / V1.0</strong><small>Gaming Analytics Workspace</small><a href="https://github.com/Abdullah7133/Gamescope" target="_blank" rel="noreferrer">Project repository <ExternalLink size={13}/></a></div>
     </aside>
-    <main className={`main page-${page}`} aria-hidden={mobile && menuOpen ? true : undefined}>
-      <header className="topbar"><button ref={menuButton} className="icon-btn mobile-menu" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu/></button><div className="mobile-brand"><Brand/></div><div className="breadcrumb">Workspace <ChevronRight size={15}/> <span>{current[1]}</span></div><div className="header-actions"><button className="header-search" onClick={() => go('games')}><Search size={18}/><span>Search games</span></button><div className="service" role="status"><span className={`status-dot ${health.data?.status === 'ok' ? 'online' : ''}`}/>{health.loading ? 'Connecting' : health.data?.status === 'ok' ? 'API online' : 'API unavailable'}</div><span className="workspace-avatar" aria-label="GameScope">GS</span></div></header>
-      <div className="content">
+    <main ref={mainRef} className={`main page-${page}`} aria-hidden={mobile && menuOpen ? true : undefined}>
+      <header className="topbar"><button ref={menuButton} className="icon-btn mobile-menu" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu/></button><div className="mobile-brand"><Brand/></div><div className="breadcrumb">Workspace <ChevronRight size={15}/> <span>{current[1]}</span></div><div className="header-actions"><button className="header-search" onClick={goToSearch}><Search size={18}/><span>Search games</span></button><div className="service" role="status" title={health.loading ? "Connecting" : health.data?.status === "ok" ? "API online" : "API unavailable"}><span className={`status-dot ${health.data?.status === 'ok' ? 'online' : ''}`}/>{health.loading ? 'Connecting' : health.data?.status === 'ok' ? 'API online' : 'API unavailable'}</div><span className="workspace-avatar" aria-label="GameScope">GS</span></div></header>
+      <div className="content" id="workspace-content" ref={contentRef} tabIndex={-1}>
+        {!health.loading && health.data?.status !== "ok" && <div className="notice error connection-notice"><p role="alert">The API is unavailable. Check the backend and try again.</p><button className="secondary" onClick={health.retry}>Retry connection</button></div>}
         {(page === 'overview' || page === 'insights' || page === 'games' || page === 'assistant') && <FilterBar filters={filters} setFilters={setFilters} options={options} validRange={validRange}/>}
-        {!validRange && page !== 'predict' ? <div className="notice error">Starting year must not be later than ending year.</div> : <>
+        {!validRange && page !== 'predict' ? <div id="year-range-error" className="notice error" role="alert">Starting year must not be later than ending year.</div> : <>
           {page === 'overview' && <Overview query={q} go={go}/>}
           {page === 'insights' && <Insights query={q}/>}
           {page === 'games' && <GameLibrary query={q}/>}
@@ -120,15 +189,16 @@ function FilterBar({ filters, setFilters, options, validRange }) {
   const reset = () => { setFilters({...emptyFilters}); setCustomYear(false); setShowPublisher(false) }
   return <section className="filters compact-filters" aria-label="Market filters">
     <div className="compact-filter-row">
-      <label className="filter-control"><Gamepad2 size={22}/><strong>Platform:</strong><select aria-label="Platform" value={filters.platform} onChange={e=>update('platform',e.target.value)}><option value="">All</option>{(o.platforms||[]).map(v=><option key={v}>{v}</option>)}</select></label>
-      <label className="filter-control"><Tag size={22}/><strong>Genre:</strong><select aria-label="Genre" value={filters.genre} onChange={e=>update('genre',e.target.value)}><option value="">All</option>{(o.genres||[]).map(v=><option key={v}>{v}</option>)}</select></label>
+      <label className="filter-control"><Gamepad2 size={22}/><strong>Platform:</strong><select aria-label="Platform" disabled={options.loading || Boolean(options.error)} value={filters.platform} onChange={e=>update('platform',e.target.value)}><option value="">All</option>{(o.platforms||[]).map(v=><option key={v}>{v}</option>)}</select></label>
+      <label className="filter-control"><Tag size={22}/><strong>Genre:</strong><select aria-label="Genre" disabled={options.loading || Boolean(options.error)} value={filters.genre} onChange={e=>update('genre',e.target.value)}><option value="">All</option>{(o.genres||[]).map(v=><option key={v}>{v}</option>)}</select></label>
       <label className="filter-control year-control"><CalendarDays size={22}/><strong>Year:</strong><select aria-label="Year" value={year} onChange={e=>chooseYear(e.target.value)}><option value="">All</option>{years.map(v=><option key={v} value={v}>{v}</option>)}<option value="custom">Custom range</option></select></label>
       <button type="button" className="primary reset-filters" onClick={reset}><RotateCcw size={19}/>Reset Filters</button>
     </div>
     <button type="button" className="more-filters text-button" aria-expanded={showPublisher} onClick={()=>setShowPublisher(v=>!v)}><SlidersHorizontal size={14}/>{showPublisher ? 'Hide publisher filter' : 'Publisher filter'}{filters.publisher ? ` · ${filters.publisher}` : ''}</button>
-    {showPublisher && <label className="filter-control publisher-control"><strong>Publisher:</strong><select aria-label="Publisher" value={filters.publisher} onChange={e=>update('publisher',e.target.value)}><option value="">All</option>{(o.publishers||[]).map(v=><option key={v}>{v}</option>)}</select></label>}
-    {range && <div className="custom-year-range"><label>From year<input aria-label="From year" type="number" placeholder="Any" min={first} max={last} value={filters.year_from} aria-invalid={!validRange} onChange={e=>update('year_from',e.target.value)}/></label><label>To year<input aria-label="To year" type="number" placeholder="Any" min={first} max={last} value={filters.year_to} aria-invalid={!validRange} onChange={e=>update('year_to',e.target.value)}/></label></div>}
-    {options.error && <small className="muted">Filter options unavailable: {options.error}</small>}
+    {showPublisher && <label className="filter-control publisher-control"><strong>Publisher:</strong><select aria-label="Publisher" disabled={options.loading || Boolean(options.error)} value={filters.publisher} onChange={e=>update('publisher',e.target.value)}><option value="">All</option>{(o.publishers||[]).map(v=><option key={v}>{v}</option>)}</select></label>}
+    {range && <div className="custom-year-range"><label>From year<input aria-label="From year" type="number" placeholder="Any" min={first} max={last} value={filters.year_from} aria-invalid={!validRange} aria-describedby={!validRange ? "year-range-error" : undefined} onChange={e=>update('year_from',e.target.value)}/></label><label>To year<input aria-label="To year" type="number" placeholder="Any" min={first} max={last} value={filters.year_to} aria-invalid={!validRange} aria-describedby={!validRange ? "year-range-error" : undefined} onChange={e=>update('year_to',e.target.value)}/></label></div>}
+    {options.loading && <small className="muted" role="status">Loading filter options…</small>}
+    {options.error && <div className="notice error"><p role="alert">Filter options unavailable: {options.error}</p><button className="secondary" onClick={options.retry}>Retry filter options</button></div>}
   </section>
 }
 
@@ -139,7 +209,7 @@ function Heading({title, description, action}) {
   const accentTitle = ['Game Library','Sales Prediction','EDA Insights','Ask GameScope'].includes(pageLabel)
   return <div className={`heading ${isOverview ? 'overview-hero' : accentTitle ? 'workspace-heading' : ''}`}>
     {isOverview && <div className="hero-art" aria-hidden="true"/>}
-    <div className="heading-copy"><span className="page-kicker">{String(nav.findIndex(n=>n[1].toLowerCase()===title.toLowerCase())+1).padStart(2,'0')} / MARKET INTELLIGENCE</span><h1>{isOverview ? <>Market <span className="heading-accent">Overview.</span></> : accentTitle ? <>{pageLabel.slice(0,splitAt)} <span className="heading-accent">{pageLabel.slice(splitAt+1)}.</span></> : title}</h1><p>{description}</p>{isOverview && action}</div>{!isOverview && action}
+    <div className="heading-copy"><span className="page-kicker">{String(nav.findIndex(n=>n[1].toLowerCase()===title.toLowerCase())+1).padStart(2,'0')} / MARKET INTELLIGENCE</span><h1 tabIndex={-1}>{isOverview ? <>Market <span className="heading-accent">Overview.</span></> : accentTitle ? <>{pageLabel.slice(0,splitAt)} <span className="heading-accent">{pageLabel.slice(splitAt+1)}.</span></> : title}</h1><p>{description}</p>{isOverview && action}</div>{!isOverview && action}
   </div>
 }
 function Panel({title, note, children, className='', Icon, compactHeader=false}) {
@@ -148,7 +218,7 @@ function Panel({title, note, children, className='', Icon, compactHeader=false})
 function Metric({name,value,caption,Icon,tone}) {
   return <div className={`metric metric-${tone}`}><div className="metric-art" aria-hidden="true"/><div className="metric-icon"><Icon size={30} aria-hidden="true"/></div><div className="metric-copy"><div className="metric-label">{name}</div><strong>{value}</strong><small>{caption}</small></div></div>
 }
-function ChartEmpty(){return <div className="empty-chart">No matching records</div>}
+function ChartEmpty(){return <div className="empty-chart" role="status">No matching records</div>}
 function SalesBars({ data, color='var(--chart-blue)' }) {
   return !data?.length ? <ChartEmpty/> : <div className="chart chart-bars"><ResponsiveContainer><BarChart layout="vertical" data={data} margin={{left:8,right:15,top:4,bottom:8}}><CartesianGrid horizontal={false} stroke="var(--line)" strokeDasharray="3 5"/><XAxis type="number" tick={axis} tickFormatter={v=>`${number(v)}M`}/><YAxis type="category" dataKey="name" width={86} tick={axis} interval={0}/><Tooltip contentStyle={tooltip} formatter={v=>[millions(v),'Global sales']}/><Bar isAnimationActive={false} dataKey="sales" fill={color} radius={[0,5,5,0]} maxBarSize={17}/></BarChart></ResponsiveContainer></div>
 }
@@ -287,10 +357,10 @@ function GameLibrary({query}) {
   const rowKey = g=>JSON.stringify(g)
   const toggle = g => setSelected(old=>old.some(x=>rowKey(x)===rowKey(g))?old.filter(x=>rowKey(x)!==rowKey(g)):old.length<2?[...old,g]:[old[1],g])
   return <><Heading title="Game library" description="Search, sort and compare individual historical release records."/>
-  <Panel title="Game releases" Icon={Gamepad2} className="library-panel"><div className="table-toolbar"><form className="search-form" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(searchValue)}}><Search size={18}/><input aria-label="Search games or publishers" placeholder="Search games or publishers" value={searchValue} onChange={e=>setSearchValue(e.target.value)}/><button className="primary" type="submit">Search</button>{search&&<button className="icon-btn" type="button" aria-label="Clear search" onClick={()=>{setSearch('');setSearchValue('');setPage(1)}}><X size={17}/></button>}</form><label className="rows">Rows per page<select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}>{[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label><div className="compare-toolbar"><span className="compare-selection"><GitCompareArrows size={16}/> {selected.length}/2 selected</span>{selected.length>0&&<button type="button" className="text-button" onClick={()=>setSelected([])}>Clear selection</button>}</div></div>
-    <RequestState state={state}>{data=><><div className="table-wrap"><table className="games-table"><thead><tr><th className="compare-column">Compare</th>{tableCols.map(([key,label])=><th key={key} aria-sort={sort===key?(order==='desc'?'descending':'ascending'):'none'}><button onClick={()=>sortBy(key)} className="sort-button">{label}{sort===key&&(order==='desc'?<ArrowDown size={13}/>:<ArrowUp size={13}/>)}</button></th>)}</tr></thead><tbody>{data.items.map((g,i)=><tr key={`${rowKey(g)}-${i}`} className={selected.some(x=>rowKey(x)===rowKey(g))?'selected-row':undefined}><td><input type="checkbox" aria-label={`Compare ${g.Name || 'Unnamed game'} ${g.Platform}`} checked={selected.some(x=>rowKey(x)===rowKey(g))} onChange={()=>toggle(g)}/></td>{tableCols.map(([key])=><td key={key} className={key.includes('Sales')?'num':''}>{key.includes('Sales')?millions(g[key]):g[key]??'—'}</td>)}</tr>)}</tbody></table>{!data.items.length&&<div className="empty-chart">No matching releases. Try other filters.</div>}</div><div className="pagination"><span>{data.total ? `${(data.page-1)*data.page_size+1}–${Math.min(data.page*data.page_size,data.total)} of ${number(data.total)}` : '0 records'}</span><div><button aria-label="Previous page" className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button><span>Page {page} of {Math.max(1,Math.ceil(data.total/size))}</span><button aria-label="Next page" className="secondary" disabled={page*size>=data.total} onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button></div></div></>}</RequestState>
+  <Panel title="Game releases" Icon={Gamepad2} className="library-panel"><div className="table-toolbar"><form className="search-form" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(searchValue)}}><Search size={18}/><input id="game-search" aria-label="Search games or publishers" placeholder="Search games or publishers" value={searchValue} onChange={e=>setSearchValue(e.target.value)}/><button className="primary" type="submit">Search</button>{search&&<button className="icon-btn" type="button" aria-label="Clear search" onClick={()=>{setSearch('');setSearchValue('');setPage(1)}}><X size={17}/></button>}</form><label className="rows">Rows per page<select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}>{[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label><div className="compare-toolbar"><span className="compare-selection" role="status"><GitCompareArrows size={16}/> {selected.length}/2 selected</span>{selected.length>0&&<button type="button" className="text-button" onClick={()=>setSelected([])}>Clear selection</button>}</div></div>
+    <RequestState state={state}>{data=><><div className="table-wrap" role="region" aria-label="Scrollable game releases table" tabIndex={0}><table className="games-table"><thead><tr><th className="compare-column">Compare</th>{tableCols.map(([key,label])=><th key={key} aria-sort={sort===key?(order==='desc'?'descending':'ascending'):'none'}><button onClick={()=>sortBy(key)} className="sort-button">{label}{sort===key&&(order==='desc'?<ArrowDown size={13}/>:<ArrowUp size={13}/>)}</button></th>)}</tr></thead><tbody>{data.items.map((g,i)=><tr key={`${rowKey(g)}-${i}`} className={selected.some(x=>rowKey(x)===rowKey(g))?'selected-row':undefined}><td><input type="checkbox" aria-label={`Compare ${g.Name || 'Unnamed game'} ${g.Platform}`} checked={selected.some(x=>rowKey(x)===rowKey(g))} onChange={()=>toggle(g)}/></td>{tableCols.map(([key])=><td key={key} className={key.includes('Sales')?'num':''}>{key.includes('Sales')?millions(g[key]):g[key]??'—'}</td>)}</tr>)}</tbody></table>{!data.items.length&&<div className="empty-chart" role="status">No matching releases. Try other filters.</div>}</div><div className="pagination"><span>{data.total ? `${(data.page-1)*data.page_size+1}–${Math.min(data.page*data.page_size,data.total)} of ${number(data.total)}` : '0 records'}</span><div><button aria-label="Previous page" className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button><span>Page {page} of {Math.max(1,Math.ceil(data.total/size))}</span><button aria-label="Next page" className="secondary" disabled={page*size>=data.total} onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button></div></div></>}</RequestState>
   </Panel>
-  {selected.length>0&&<Panel title="Release comparison" Icon={GitCompareArrows} className="comparison-panel" note="Compare reported global and regional sales"><div className="compare-grid">{selected.map(g=><div className="compare-card" key={rowKey(g)}><div className="comparison-title"><h3>{g.Name??'Unnamed game'}</h3><button className="icon-btn" aria-label="Remove from comparison" onClick={()=>toggle(g)}><X size={16}/></button></div><p>{g.Platform} · {g.Genre} · {g.Year_of_Release??'Unknown year'}</p><strong className="compare-value">{millions(g.Global_Sales)}</strong>{[['NA_Sales','North America'],['EU_Sales','Europe'],['JP_Sales','Japan'],['Other_Sales','Other']].map(([k,l])=><div key={k} className="compare-region"><span>{l}</span><strong>{millions(g[k])}</strong></div>)}</div>)}</div></Panel>}
+  {selected.length>0&&<Panel title="Release comparison" Icon={GitCompareArrows} className="comparison-panel" note="Compare reported global and regional sales"><div className="compare-grid">{selected.map(g=><div className="compare-card" key={rowKey(g)}><div className="comparison-title"><h3>{g.Name??'Unnamed game'}</h3><button className="icon-btn" aria-label={"Remove " + (g.Name ?? "Unnamed game") + " (" + g.Platform + ") from comparison"} onClick={()=>toggle(g)}><X size={16}/></button></div><p>{g.Platform} · {g.Genre} · {g.Year_of_Release??'Unknown year'}</p><strong className="compare-value">{millions(g.Global_Sales)}</strong>{[['NA_Sales','North America'],['EU_Sales','Europe'],['JP_Sales','Japan'],['Other_Sales','Other']].map(([k,l])=><div key={k} className="compare-region"><span>{l}</span><strong>{millions(g[k])}</strong></div>)}</div>)}</div></Panel>}
   </>
 }
 
@@ -298,7 +368,7 @@ function RegionalTable({rows, publishers=false}) {
   const fields = ['Global_Sales','NA_Sales','EU_Sales','JP_Sales','Other_Sales']
   return <Panel title={publishers ? 'Publisher sales by region' : 'Top-selling release records'}
     note="Million copies · regional figures may differ from global totals due to rounding">
-    <div className="table-wrap"><table>
+    <div className="table-wrap" role="region" aria-label={publishers ? "Scrollable publisher sales table" : "Scrollable top releases table"} tabIndex={0}><table>
       <thead><tr>{publishers ? <th>Publisher</th> : <><th>Game</th><th>Platform</th><th>Publisher</th></>}
         {['Global','North America','Europe','Japan','Other'].map(label=><th key={label} className="num">{label}</th>)}
       </tr></thead>
@@ -314,8 +384,8 @@ function Prediction() {
   const state = useRequest('/api/prediction/options')
   const [form,setForm] = useState({platform:'',genre:'',publisher:'',year:'2015'})
   const [result,setResult] = useState(null),[pending,setPending] = useState(false),[error,setError] = useState('')
-  const submit=async e=>{e.preventDefault();setPending(true);setResult(null);setError('');try{setResult(await api('/api/predict',{body:{...form,year:Number(form.year)}}))}catch(e){setError(e.message)}finally{setPending(false)}}
-  const field=(key,label,list)=> <label>{label}<input aria-label={label} required maxLength={key==='publisher'?200:120} list={`${key}-options`} placeholder={`Choose or enter ${label.toLowerCase()}`} value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/><datalist id={`${key}-options`}>{list.map(x=><option key={x} value={x}/>)}</datalist></label>
+  const submit=async e=>{e.preventDefault();if(pending)return;setPending(true);setResult(null);setError('');try{setResult(await api('/api/predict',{body:{...form,year:Number(form.year)}}))}catch(e){setError(e.message)}finally{setPending(false)}}
+  const field=(key,label,list)=> <label>{label}<input aria-label={label} disabled={pending} required maxLength={key==='publisher'?200:120} list={`${key}-options`} placeholder={`Choose or enter ${label.toLowerCase()}`} value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/><datalist id={`${key}-options`}>{list.map(x=><option key={x} value={x}/>)}</datalist></label>
   return <><Heading title="Sales prediction" description="Estimate global units using your trained historical Random Forest model."/>
     <RequestState state={state}>{o=><div className="prediction-layout">
       <Panel title="Game attributes" Icon={Gamepad2} className="prediction-input-panel" note="Select a known category or enter an unseen value.">
@@ -323,12 +393,12 @@ function Prediction() {
           {field('platform','Platform',o.platforms)}
           {field('genre','Genre',o.genres)}
           {field('publisher','Publisher',o.publishers)}
-          <label>Release year<input type="number" min="1980" max="2100" required value={form.year} onChange={e=>setForm(f=>({...f,year:e.target.value}))}/></label>
-          <div className="prediction-actions"><button className="primary wide" disabled={pending}>{pending?'Estimating…':'Estimate sales'} <TrendingUp size={18}/></button><button type="button" className="secondary" disabled={pending} onClick={()=>{setForm({platform:'',genre:'',publisher:'',year:'2015'});setResult(null);setError('')}}><RotateCcw size={15}/>Reset prediction</button></div>
+          <label>Release year<input type="number" min="1980" max="2100" disabled={pending} required value={form.year} onChange={e=>setForm(f=>({...f,year:e.target.value}))}/></label>
+          <div className="prediction-actions"><button className="primary wide" disabled={pending}>{pending?'Estimating…':error?'Retry estimate':'Estimate sales'} <TrendingUp size={18}/></button><button type="button" className="secondary" disabled={pending} onClick={()=>{setForm({platform:'',genre:'',publisher:'',year:'2015'});setResult(null);setError('')}}><RotateCcw size={15}/>Reset prediction</button></div>
         </form>{error&&<div className="notice error" role="alert">{error}</div>}
       </Panel>
       <Panel title="Model estimate" Icon={TrendingUp} className="prediction-output-panel" note="The API uses the exact locally exported model and preprocessor.">
-        {result?<div className="prediction-result" aria-live="polite"><div className="estimate-hero"><span className="estimate-label">Estimated global copies</span><strong>{result.estimated_sales_millions.toFixed(3)}<small> M</small></strong><p>Approximately {number(result.estimated_copies)} copies</p></div><div className="notice subtle">{result.limitation}</div>{result.warnings.map(w=><p className="warning" key={w}>{w}</p>)}</div>:<div className="estimate-empty" role="status"><div className="estimate-empty-icon"><TrendingUp size={38}/></div><h3>{pending?'Calculating estimate…':'Ready for prediction'}</h3><p>{pending?'Please wait for the model response.':'Enter game attributes to see an estimate.'}</p></div>}
+        {result?<div className="prediction-result" aria-live="polite"><div className="estimate-hero"><span className="estimate-label">Estimated global copies</span><strong>{result.estimated_sales_millions.toFixed(3)}<small> M</small></strong><p>Approximately {number(result.estimated_copies)} copies</p></div><div className="notice subtle">{result.limitation}</div>{result.warnings.map(w=><p className="warning" key={w}>{w}</p>)}</div>:<div className="estimate-empty" role="status"><div className="estimate-empty-icon"><TrendingUp size={38}/></div><h3>{pending?'Calculating estimate…':error?'Estimate unavailable':'Ready for prediction'}</h3><p>{pending?'Please wait for the model response.':error?'Retry the estimate using the form.':'Enter game attributes to see an estimate.'}</p></div>}
       </Panel>
     </div>}</RequestState>
     <Panel title="Held-out model performance" Icon={BarChart3} className="performance-panel" note="2014–2015 test releases · Source: notebook 04.">
@@ -346,7 +416,30 @@ function Prediction() {
 function Assistant({filters}) {
   const [messages,setMessages] = useState([]),[question,setQuestion] = useState(''),[pending,setPending] = useState(false),[error,setError] = useState('')
   const examples = ['What factors influence game sales?', 'Explain how the Random Forest predicts sales.', 'Show historical sales trends for Action games.', 'Why are sales grouped by release year?']
-  const submit=async q=>{if(pending||q.trim().length<4)return;setQuestion('');setPending(true);setError('');setMessages(m=>[...m,{role:'user',text:q}]);try {const bodyFilters=Object.fromEntries(Object.entries(filters).filter(([,v])=>v!=='').map(([k,v])=>[k,k.startsWith('year_')?Number(v):v]));const response=await api('/api/assistant',{body:{question:q,filters:bodyFilters}});setMessages(m=>[...m,{role:'assistant',response}])}catch(e){setError(e.message)}finally{setPending(false)}}
+  const [failedRequest,setFailedRequest] = useState(null)
+  const questionInput = useRef(null), conversationRef = useRef(null)
+  useEffect(() => {
+    const conversation = conversationRef.current
+    if (conversation) conversation.scrollTop = conversation.scrollHeight
+  }, [messages, pending, error])
+  const send = async body => {
+    setPending(true); setError(''); setFailedRequest(null)
+    try {
+      const response = await api('/api/assistant',{body})
+      setMessages(m=>[...m,{role:'assistant',response}])
+    } catch(e) {
+      setError(e.message)
+      setFailedRequest(body)
+    } finally { setPending(false) }
+  }
+  const submit = q => {
+    if(pending || q.trim().length<4) return
+    const bodyFilters=Object.fromEntries(Object.entries(filters).filter(([,v])=>v!=='').map(([k,v])=>[k,k.startsWith('year_')?Number(v):v]))
+    setQuestion('')
+    setMessages(m=>[...m,{role:'user',text:q}])
+    questionInput.current?.focus()
+    send({question:q,filters:bodyFilters})
+  }
   return <>
     <Heading title="Ask GameScope" description="Ask about the games market, historical sales and the project's model. Answers are grounded in source notes or live analytics."/>
     <Panel title="GameScope assistant" Icon={MessageCircle} className="chat-panel">
@@ -355,9 +448,9 @@ function Assistant({filters}) {
           <div className="chat-avatar"><Bot size={24} aria-hidden="true"/></div>
           <div><strong>Research and analytics assistant</strong><small>General questions may be sent to Google Gemini. Avoid private information.</small></div>
         </div>
-        <button type="button" className="secondary chat-reset" disabled={pending} onClick={()=>{setMessages([]);setQuestion('');setError('')}}><RotateCcw size={17} aria-hidden="true"/>New conversation</button>
+        <button type="button" className="secondary chat-reset" disabled={pending} onClick={()=>{setMessages([]);setQuestion('');setError('');setFailedRequest(null);questionInput.current?.focus()}}><RotateCcw size={17} aria-hidden="true"/>New conversation</button>
       </div>
-      <div className="messages" role="log" aria-label="Conversation" aria-live="polite">
+      <div ref={conversationRef} className="messages" role="log" aria-label="Conversation" aria-live="polite">
         {!messages.length && <div className="chat-start">
           <div className="chat-welcome-icon"><Sparkles size={30} aria-hidden="true"/></div>
           <h2>What would you like to explore?</h2>
@@ -372,12 +465,12 @@ function Assistant({filters}) {
         {messages.map((m,i)=>m.role==='user'
           ? <div key={i} className="message user-message"><span className="message-author">You</span><div>{m.text}</div></div>
           : <AssistantReply key={i} response={m.response}/>)}
-        {pending && <div className="message assistant-message chat-loading"><span className="spinner"/>Retrieving evidence…</div>}
-        {error && <div className="notice error" role="alert">{error}</div>}
+        {pending && <div className="message assistant-message chat-loading" role="status"><span className="spinner"/>Retrieving evidence…</div>}
+        {error && <div className="notice error"><p role="alert">{error}</p>{failedRequest && <button className="secondary" disabled={pending} onClick={()=>{questionInput.current?.focus();send(failedRequest)}}>Retry question</button>}</div>}
       </div>
       <div className="chat-composer">
         <form className="chat-input" onSubmit={e=>{e.preventDefault();submit(question)}}>
-          <input aria-label="Ask GameScope" placeholder="Ask a question about the market…" maxLength={800} value={question} onChange={e=>setQuestion(e.target.value)}/>
+          <input ref={questionInput} aria-label="Ask GameScope" placeholder="Ask a question about the market…" maxLength={800} value={question} onChange={e=>setQuestion(e.target.value)}/>
           <button className="primary" type="submit" aria-label="Send question" disabled={pending||question.trim().length<4}><Send size={17} aria-hidden="true"/><span>Send</span></button>
         </form>
         <small className="muted chat-note">Market filters apply to calculations. AI responses may be imperfect; inspect cited evidence.</small>
