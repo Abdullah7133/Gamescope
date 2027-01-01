@@ -136,7 +136,7 @@ function Heading({title, description, action}) {
   const isOverview = title.toLowerCase() === 'market overview'
   const pageLabel = nav.find(n=>n[1].toLowerCase()===title.toLowerCase())?.[1] || title
   const splitAt = pageLabel.lastIndexOf(' ')
-  const accentTitle = ['Game Library','Sales Prediction','EDA Insights'].includes(pageLabel)
+  const accentTitle = ['Game Library','Sales Prediction','EDA Insights','Ask GameScope'].includes(pageLabel)
   return <div className={`heading ${isOverview ? 'overview-hero' : accentTitle ? 'workspace-heading' : ''}`}>
     {isOverview && <div className="hero-art" aria-hidden="true"/>}
     <div className="heading-copy"><span className="page-kicker">{String(nav.findIndex(n=>n[1].toLowerCase()===title.toLowerCase())+1).padStart(2,'0')} / MARKET INTELLIGENCE</span><h1>{isOverview ? <>Market <span className="heading-accent">Overview.</span></> : accentTitle ? <>{pageLabel.slice(0,splitAt)} <span className="heading-accent">{pageLabel.slice(splitAt+1)}.</span></> : title}</h1><p>{description}</p>{isOverview && action}</div>{!isOverview && action}
@@ -347,10 +347,46 @@ function Assistant({filters}) {
   const [messages,setMessages] = useState([]),[question,setQuestion] = useState(''),[pending,setPending] = useState(false),[error,setError] = useState('')
   const examples = ['What factors influence game sales?', 'Explain how the Random Forest predicts sales.', 'Show historical sales trends for Action games.', 'Why are sales grouped by release year?']
   const submit=async q=>{if(pending||q.trim().length<4)return;setQuestion('');setPending(true);setError('');setMessages(m=>[...m,{role:'user',text:q}]);try {const bodyFilters=Object.fromEntries(Object.entries(filters).filter(([,v])=>v!=='').map(([k,v])=>[k,k.startsWith('year_')?Number(v):v]));const response=await api('/api/assistant',{body:{question:q,filters:bodyFilters}});setMessages(m=>[...m,{role:'assistant',response}])}catch(e){setError(e.message)}finally{setPending(false)}}
-  return <><Heading title="Ask GameScope" action={<button className="secondary" disabled={pending} onClick={()=>{setMessages([]);setQuestion('');setError('')}}>New conversation</button>} description="Ask about the games market, historical sales and the project's model. Answers are grounded in source notes or live analytics."/><section className="panel chat-panel"><div className="chat-title"><div className="brandmark small"><Bot size={20}/></div><div><strong>GameScope assistant</strong><small>Cited evidence · General questions may be sent to Google Gemini. Avoid private information.</small></div></div><div className="messages" aria-live="polite">{!messages.length&&<div className="chat-start"><Sparkles size={28}/><h2>What would you like to explore?</h2><div className="prompt-grid">{examples.map(x=><button key={x} onClick={()=>submit(x)} className="prompt-button">{x}<ChevronRight size={15}/></button>)}</div></div>}{messages.map((m,i)=>m.role==='user'?<div key={i} className="message user-message">{m.text}</div>:<AssistantReply key={i} response={m.response}/>)}{pending&&<div className="message assistant-message"><span className="spinner"/> Retrieving evidence…</div>}{error&&<div className="notice error" role="alert">{error}</div>}</div><form className="chat-input" onSubmit={e=>{e.preventDefault();submit(question)}}><input aria-label="Ask GameScope" placeholder="Ask a question about the market…" maxLength={800} value={question} onChange={e=>setQuestion(e.target.value)}/><button className="primary" aria-label="Send question" disabled={pending||question.trim().length<4}><Send size={17}/></button></form><small className="muted chat-note">Market filters apply to calculations. AI responses may be imperfect; inspect cited evidence.</small></section></>
+  return <>
+    <Heading title="Ask GameScope" description="Ask about the games market, historical sales and the project's model. Answers are grounded in source notes or live analytics."/>
+    <Panel title="GameScope assistant" Icon={MessageCircle} className="chat-panel">
+      <div className="chat-title">
+        <div className="chat-identity">
+          <div className="chat-avatar"><Bot size={24} aria-hidden="true"/></div>
+          <div><strong>Research and analytics assistant</strong><small>General questions may be sent to Google Gemini. Avoid private information.</small></div>
+        </div>
+        <button type="button" className="secondary chat-reset" disabled={pending} onClick={()=>{setMessages([]);setQuestion('');setError('')}}><RotateCcw size={17} aria-hidden="true"/>New conversation</button>
+      </div>
+      <div className="messages" role="log" aria-label="Conversation" aria-live="polite">
+        {!messages.length && <div className="chat-start">
+          <div className="chat-welcome-icon"><Sparkles size={30} aria-hidden="true"/></div>
+          <h2>What would you like to explore?</h2>
+          <p>Choose a question or ask your own.</p>
+          <div className="prompt-grid">
+            {examples.map((x,i)=>{
+              const PromptIcon=[BarChart3,TrendingUp,Activity,CalendarDays][i]
+              return <button type="button" key={x} onClick={()=>submit(x)} className="prompt-button" disabled={pending}><span className="prompt-icon"><PromptIcon size={22} aria-hidden="true"/></span><span>{x}</span><ChevronRight size={16} aria-hidden="true"/></button>
+            })}
+          </div>
+        </div>}
+        {messages.map((m,i)=>m.role==='user'
+          ? <div key={i} className="message user-message"><span className="message-author">You</span><div>{m.text}</div></div>
+          : <AssistantReply key={i} response={m.response}/>)}
+        {pending && <div className="message assistant-message chat-loading"><span className="spinner"/>Retrieving evidence…</div>}
+        {error && <div className="notice error" role="alert">{error}</div>}
+      </div>
+      <div className="chat-composer">
+        <form className="chat-input" onSubmit={e=>{e.preventDefault();submit(question)}}>
+          <input aria-label="Ask GameScope" placeholder="Ask a question about the market…" maxLength={800} value={question} onChange={e=>setQuestion(e.target.value)}/>
+          <button className="primary" type="submit" aria-label="Send question" disabled={pending||question.trim().length<4}><Send size={17} aria-hidden="true"/><span>Send</span></button>
+        </form>
+        <small className="muted chat-note">Market filters apply to calculations. AI responses may be imperfect; inspect cited evidence.</small>
+      </div>
+    </Panel>
+  </>
 }
 function AssistantReply({response}) {
   const mode = {rag:'Generated with retrieved evidence',analytics:'Calculated from the dataset',evidence_only:'Evidence-only fallback',no_evidence:'Insufficient evidence',out_of_scope:'Out of scope'}[response.mode]||response.mode
-  return <div className="message assistant-message"><div className="reply-label"><Bot size={16}/><strong>{mode}</strong></div><p className="answer-text">{response.answer}</p>{response.analytics&&<div className="analytics-answer"><small>Scope: {Object.entries(response.analytics.scope).map(([k,v])=>`${k.replaceAll('_',' ')}: ${v}`).join(' · ')||'All available records'}</small>{['top_genres','top_platforms','top_publishers'].map(k=>response.analytics[k]?.length>0&&<div key={k}><strong>{k.replaceAll('_',' ')}</strong>{response.analytics[k].map(x=><div className="compare-region" key={x.name}><span>{x.name}</span><b>{millions(x.sales)}</b></div>)}</div>)}{response.analytics.top_games?.length>0&&<div><strong>Top release records</strong>{response.analytics.top_games.map((g,i)=><div className="compare-region" key={i}><span>{g.Name} ({g.Platform})</span><b>{millions(g.Global_Sales)}</b></div>)}</div>}<div><strong>Regions</strong>{response.analytics.regions.map(r=><div key={r.name} className="compare-region"><span>{r.name}</span><b>{millions(r.sales)}</b></div>)}</div>{response.analytics.yearly.length>0&&<div><strong>Historical sales by release year</strong><YearChart data={response.analytics.yearly} keyName="sales" color="var(--chart-blue)" unit="M"/></div>}</div>}{response.sources?.length>0&&<div className="sources"><h3>Sources</h3>{response.sources.map(s=><details key={s.id}><summary>[{s.id}] {s.title}</summary><p>{s.snippet}</p><a href={s.url} target="_blank" rel="noreferrer">Open source <ExternalLink size={13}/></a></details>)}</div>}</div>
+  return <div className="message assistant-message"><div className="reply-header"><div className="reply-author"><Bot size={19} aria-hidden="true"/><strong>GameScope</strong></div><div className={`reply-label reply-mode-${response.mode}`}>{mode}</div></div><p className="answer-text">{response.answer}</p>{response.analytics&&<div className="analytics-answer"><small>Scope: {Object.entries(response.analytics.scope).map(([k,v])=>`${k.replaceAll('_',' ')}: ${v}`).join(' · ')||'All available records'}</small>{['top_genres','top_platforms','top_publishers'].map(k=>response.analytics[k]?.length>0&&<div key={k}><strong>{k.replaceAll('_',' ')}</strong>{response.analytics[k].map(x=><div className="compare-region" key={x.name}><span>{x.name}</span><b>{millions(x.sales)}</b></div>)}</div>)}{response.analytics.top_games?.length>0&&<div><strong>Top release records</strong>{response.analytics.top_games.map((g,i)=><div className="compare-region" key={i}><span>{g.Name} ({g.Platform})</span><b>{millions(g.Global_Sales)}</b></div>)}</div>}<div><strong>Regions</strong>{response.analytics.regions.map(r=><div key={r.name} className="compare-region"><span>{r.name}</span><b>{millions(r.sales)}</b></div>)}</div>{response.analytics.yearly.length>0&&<div><strong>Historical sales by release year</strong><YearChart data={response.analytics.yearly} keyName="sales" color="var(--chart-blue)" unit="M"/></div>}</div>}{response.sources?.length>0&&<div className="sources"><h3>Sources ({response.sources.length})</h3>{response.sources.map(s=><details key={s.id}><summary>[{s.id}] {s.title}</summary><p>{s.snippet}</p><a href={s.url} target="_blank" rel="noreferrer">Open source <ExternalLink size={13}/></a></details>)}</div>}</div>
 }
 export default App
