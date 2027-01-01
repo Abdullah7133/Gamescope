@@ -191,6 +191,11 @@ Gamescope/
 | Document | Purpose |
 |---|---|
 | [Windows application setup](docs/application_setup.md) | Local setup, assistant configuration, Docker and checks |
+| [System architecture](docs/architecture.md) | Components, data flow and deployment roles |
+| [API reference](docs/api.md) | Endpoints, request validation, response fields and examples |
+| [Data pipeline and model evaluation](docs/data-and-model.md) | Cleaning, EDA, chronological validation and model limitations |
+| [Deployment and troubleshooting](docs/deployment.md) | Vercel, Railway, artifact provisioning and optional generation |
+| [Illustrated user guide](docs/user-guide.md) | Dashboard workflows, screenshots and contribution acknowledgments |
 | [Application design](docs/application_design.md) | Existing architecture, API and viva notes |
 | [Application report](docs/application_report.md) | Application implementation report |
 | [Data cleaning](docs/data_cleaning.md) | Data preparation decisions |
@@ -223,6 +228,8 @@ Gamescope/
 - [ ] Verify configured generated assistant responses and Docker on the project machine
 - [x] Repository-owner merge of the redesigned interface
 - [ ] Confirm deployment of the merged redesign on the hosted application
+- [x] Phase B project documentation (B1–B5): setup, architecture/API, data/model, deployment and illustrated user guide
+- [ ] Repository-owner review and merge of the Phase B documentation
 
 ## Machine Learning Results
 
