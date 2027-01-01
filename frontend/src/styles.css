@@ -1418,3 +1418,83 @@ select,input:not([type=checkbox]){font-weight:400}
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
   .spinner { animation: none; }
 }
+
+
+/* Keep one visible focus ring around each complete market filter. */
+.main .filter-control:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.main .filter-control select:focus {
+  outline: none;
+}
+@media (forced-colors: active) {
+  .main .filter-control:focus-within {
+    outline-color: Highlight;
+  }
+}
+
+
+/* Constrain market filter popups in browsers supporting customizable select.
+   Legacy browsers retain the accessible native select and its system picker. */
+.main .filter-control select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .main .filter-control select,
+  .main .filter-control select::picker(select) {
+    appearance: base-select;
+  }
+  .main .filter-control select {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+  .main .filter-control select::picker(select) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    inline-size: anchor-size(width);
+    max-inline-size: calc(100vw - 24px);
+    max-block-size: min(320px, 45dvh);
+    margin-block: 4px;
+    padding: 4px;
+    overflow: auto;
+    background: #fff;
+    color: #10243d;
+    border: 1px solid #b5c2d1;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px #0b234033;
+  }
+  .main .filter-control select::picker-icon {
+    color: #10243d;
+    flex: none;
+  }
+  .main .filter-control option {
+    min-block-size: 34px;
+    padding: 8px;
+    border-radius: 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+  }
+  .main .filter-control option:checked {
+    background: #ddecfc;
+    color: #10243d;
+    font-weight: 700;
+  }
+  .main .filter-control option:hover,
+  .main .filter-control option:focus-visible {
+    background: #e8f2fc;
+    color: #10243d;
+  }
+  .main .filter-control option:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+  @media (forced-colors: active) {
+    .main .filter-control option:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
