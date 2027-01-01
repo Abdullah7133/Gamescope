@@ -30,15 +30,39 @@ docker compose up --build -d
 
 Check http://localhost:8080/api/ready for ready status and a loaded model. For failures use docker compose logs backend frontend. Check that ports 8000 and 8080 are free and that Docker can access the project folder.
 
-## Optional generated answers
+## Optional local AI
 
-Without a model the assistant still calculates supported statistics and can show source excerpts.
-For hosted providers see [hosted assistant](hosted_rag.md). For local generation use the default Ollama settings and allow additional disk space for the following downloads.
+Run this instead of the standard launcher to start the dashboard with local generation.
 
 ~~~powershell
-docker compose --profile rag up -d
-docker compose exec ollama ollama pull nomic-embed-text
-docker compose exec ollama ollama pull llama3.2:1b
+.\scripts\start-local.ps1 -EnableAI
 ~~~
 
-To stop all local services run docker compose --profile rag down. The generated files stay on disk.
+Docker starts the Ollama service on the private Compose network. A temporary container waits for the server and downloads missing models. The defaults are nomic-embed-text for searching the notes and llama3.2:1b for writing answers. Allow roughly 1.6 GB for the models plus space for Docker images. The first setup needs internet access. A separate Ollama installation and API keys are unnecessary.
+
+This mode selects Ollama even if the root .env selects a hosted provider. The override clears the hosted keys and backup for the local backend. It leaves .env, Railway and Vercel unchanged. To choose other local models, set OLLAMA_CHAT_MODEL or OLLAMA_EMBED_MODEL in .env before launching.
+
+### Verify a generated answer
+
+1. Open http://localhost:8080/api/health and check that rag_provider is ollama.
+2. In Ask GameScope, ask “Explain how the Random Forest predicts sales.” Look for a generated response with numbered citations and inspect a source. A question about totals takes the analytics path and does not test generation.
+3. If the first answer takes time, allow for indexing and model loading. Evidence-only fallback can occur if the model times out or returns invalid citations. Run docker compose --profile rag exec ollama ollama list and docker compose --profile rag logs --tail 60 ollama backend to investigate.
+4. If a download fails, check storage and connectivity and rerun with -EnableAI. Previously installed models are reused.
+
+### Stop or switch modes
+
+~~~powershell
+docker compose --profile rag down
+~~~
+
+This keeps the model volume and generated artifacts. To return to standard mode, run .\scripts\start-local.ps1 without the switch after shutdown. Standard startup uses your usual settings. With no provider available it still calculates supported statistics and returns source excerpts. See [hosted assistant](hosted_rag.md) for optional remote settings.
+
+### Equivalent commands for other shells
+
+After preparing the data and prediction model, run these commands from the repository root in order. Stop if any command fails.
+
+~~~sh
+docker compose -f compose.yaml -f compose.local-ai.yaml --profile rag up -d ollama
+docker compose -f compose.yaml -f compose.local-ai.yaml --profile rag run --rm --no-deps -T prepare-models
+docker compose -f compose.yaml -f compose.local-ai.yaml --profile rag up --build --force-recreate -d backend frontend
+~~~

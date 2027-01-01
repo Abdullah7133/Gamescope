@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$RebuildArtifacts)
+param([switch]$RebuildArtifacts, [switch]$EnableAI)
 $ErrorActionPreference = "Stop"
 Push-Location (Join-Path $PSScriptRoot "..")
 try {
@@ -19,12 +19,30 @@ try {
         docker compose -f compose.setup.yaml run --build --rm prepare @options
         if ($LASTEXITCODE -ne 0) { throw "Artifact preparation failed." }
     }
-    docker compose up --build --force-recreate -d backend frontend
+    $composeArgs = @()
+    if ($EnableAI) {
+        $composeArgs = @("-f", "compose.yaml", "-f", "compose.local-ai.yaml", "--profile", "rag")
+        Write-Host "Starting local Ollama. The first run downloads two models."
+        docker compose @composeArgs up -d ollama
+        if ($LASTEXITCODE -ne 0) { throw "Could not start Ollama. Check Docker Desktop." }
+        docker compose @composeArgs run --rm --no-deps -T prepare-models
+        if ($LASTEXITCODE -ne 0) {
+            throw "Local AI preparation failed. Check disk space, network and docker compose logs ollama. Retry with -EnableAI."
+        }
+    }
+    docker compose @composeArgs up --build --force-recreate -d backend frontend
     if ($LASTEXITCODE -ne 0) { throw "Startup failed. Check Docker Desktop and docker compose logs." }
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         try {
             $api = Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/ready" -TimeoutSec 5
             if ($api.status -eq "ready" -and $api.model_loaded) {
+                if ($EnableAI) {
+                    $health = Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/health" -TimeoutSec 5
+                    if (!$health.rag_configured -or $health.rag_provider -ne "ollama") {
+                        throw "Backend did not select Ollama."
+                    }
+                    Write-Host "Ollama models installed. Test a cited answer in Ask GameScope."
+                }
                 Write-Host "GameScope is ready at http://localhost:8080 ($($api.records) records)"
                 return
             }

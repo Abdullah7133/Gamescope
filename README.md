@@ -74,6 +74,17 @@ See the [UI redesign audit, before/after evidence and verification results](docs
 
 ## Getting Started
 
+### Docker quickstart on Windows
+
+With Docker Desktop running in Linux container mode, clone this repository and extract the [Kaggle dataset](https://www.kaggle.com/datasets/rush4ratio/video-game-sales-with-ratings) into `data/raw/`. Choose one command from the project root in PowerShell.
+
+| Mode | Command |
+|---|---|
+| Dashboard, predictions and source search | `.\scripts\start-local.ps1` |
+| Same features plus local Ollama answers | `.\scripts\start-local.ps1 -EnableAI` |
+
+Open http://localhost:8080 when ready. Local AI downloads two models on first use and reuses them on later runs. See the [Docker quickstart](docs/local-quickstart.md) for setup, verification and shutdown. The steps below cover a native installation.
+
 ### 1. Prerequisites
 
 - Git and Python with pip.
