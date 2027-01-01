@@ -6,23 +6,21 @@ An interactive video game market analytics platform for exploring historical sal
 
 GameScope brings exploratory data analysis, historical sales prediction and a source-aware research assistant into a responsive, gaming-inspired workspace. Sales are expressed in millions of copies, not monetary revenue.
 
-## Run the integrated application
-
-The backend and dashboard are separate services. See the [Windows setup](docs/application_setup.md) and the existing [Render deployment guide](docs/render_setup.md) for the original application setup and deployment template.
+## Project Links
 
 - Repository: [Abdullah7133/Gamescope](https://github.com/Abdullah7133/Gamescope)
-- Hosted dashboard identified in the contribution guide: [GameScope](https://gamescope-seven.vercel.app/)
-- Redesign review branch: `feature/ui-redesign`
+- Hosted dashboard: [GameScope](https://gamescope-seven.vercel.app/)
+- Local setup: [Windows application setup](docs/application_setup.md)
 
-The screenshots below were captured from the redesigned local application. The hosted dashboard may differ until the redesign is reviewed, merged and deployed. Hosted availability and production configuration were not revalidated as part of the UI redesign.
+The UI redesign (A1–A6) has been merged into the main branch. The screenshots below show the redesigned local application. Hosted availability and the production deployment of the merged redesign have not been independently revalidated.
 
-### Interface Preview — Redesigned Dashboard
+## Interface Preview — Redesigned Dashboard
 
 ![GameScope's redesigned Market Overview with historical dataset](docs/screenshots/after-ui-Market%20Overview.png)
 
 The preview shows the live local API's unfiltered historical dataset: **16,719 release records**, **11,562 distinct titles**, **8,920.3M global copies**, **31 platforms**, and **12 genres**. Median sales are **0.17M per release**. These are observed dataset values, not synthetic mockup numbers.
 
-#### Explore the Desktop Pages
+### Explore the Desktop Pages
 
 | Workspace | Purpose |
 |---|---|
@@ -32,7 +30,7 @@ The preview shows the live local API's unfiltered historical dataset: **16,719 r
 | [Sales Prediction](docs/screenshots/after-ui-Sales%20Prediction.png) | Attribute-based estimates and historical model diagnostics |
 | [Ask GameScope](docs/screenshots/after-ui-Ask%20GameScope.png) | Suggested questions, dataset analytics, source citations and fallback feedback |
 
-#### Responsive Mobile Interface
+### Responsive Mobile Interface
 
 | Market Overview | Navigation Drawer |
 |:---:|:---:|
@@ -52,90 +50,160 @@ See the [UI redesign audit, before/after evidence and verification results](docs
 - **Responsive interface:** desktop sidebar and mobile drawer, readable cards and charts, and consistent controls across all five pages.
 - **REST API:** analytical and predictive services provided by FastAPI.
 
-## Technologies
+## Technology Stack
 
-- Python
-- Pandas and NumPy
-- Matplotlib and Seaborn
-- Scikit-learn
-- FastAPI
-- React and Recharts
-- LangChain and FAISS; optional Ollama or Gemini generation providers
-- Docker
+| Layer | Technology |
+|---|---|
+| Data preparation | Python, Pandas, NumPy |
+| Exploratory analysis | Jupyter Notebook, Matplotlib, Seaborn |
+| Machine learning | Scikit-learn, Random Forest Regressor, Joblib |
+| Backend | FastAPI, Uvicorn |
+| Frontend | React, Vite, Recharts |
+| Retrieval and generation | LangChain, FAISS, optional Ollama or Gemini provider |
+| Packaging | Docker, Docker Compose |
 
 ## Getting Started
 
-### Clone the Repository
+### 1. Prerequisites
 
-```bash
+- Git and Python with pip.
+- Node.js and npm (required for the React frontend).
+- The original Kaggle dataset and sufficient storage for the generated artifacts.
+- Optional: Ollama for local generated RAG answers, or a configured Gemini provider. Docker Desktop is only needed for the container-based setup.
+
+Use the Python environment that generated the model, or regenerate the model using the environment in which it will be served.
+
+### 2. Clone and prepare the Python environment
+
+Open Windows Command Prompt (CMD):
+
+```cmd
 git clone https://github.com/Abdullah7133/Gamescope.git
 cd Gamescope
-```
-
-To review the redesign before its merge, switch to the review branch:
-
-```bash
-git switch feature/ui-redesign
-```
-
-The previous application deployment template uses `release/application`; consult its existing setup guide when working with that release.
-
-### Set Up the Python Environment
-
-```powershell
+git switch main
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\activate.bat
 python -m pip install -r requirements.txt
 ```
 
-### Launch Jupyter Notebook
+For an existing clone, save local changes before switching to main and use `git pull --ff-only origin main` to update it.
 
-```bash
-python -m notebook
-```
+### 3. Obtain the dataset and generate the artifacts
 
-## Dataset
+GameScope uses the [Video Game Sales with Ratings](https://www.kaggle.com/datasets/rush4ratio/video-game-sales-with-ratings) dataset published on Kaggle by the account `rush4ratio`, combining VGChartz sales data with Metacritic review information. The source is a historical snapshot, not a live market feed.
 
-GameScope uses the **Video Game Sales with Ratings** dataset compiled by Rush Kirubi and hosted on Kaggle.
+1. Download the dataset and extract `Video_Games_Sales_as_at_22_Dec_2016.csv`.
+2. Place it inside `data/raw/`.
+3. Start Jupyter from the repository root:
 
-**Source:** https://www.kaggle.com/datasets/rush4ratio/video-game-sales-with-ratings
+   ```cmd
+   python -m notebook
+   ```
 
-### Setup Instructions
+4. Run [Notebook 02 — Data Cleaning](notebooks/02_data_cleaning.ipynb) to create `data/processed/cleaned_video_games.csv`.
+5. Run [Notebook 04 — Machine Learning](notebooks/04_machine_learning.ipynb) to train, evaluate and export `backend/ml/game_sales_model.joblib`.
 
-1. Download the dataset from Kaggle.
-2. Extract `Video_Games_Sales_as_at_22_Dec_2016.csv`.
-3. Place the CSV inside `data/raw/`.
-4. Open `notebooks/02_data_cleaning.ipynb` in Jupyter and run all cells to generate `data/processed/cleaned_video_games.csv`.
-5. Open `notebooks/04_machine_learning.ipynb` and run all cells to train, evaluate and export `backend/ml/game_sales_model.joblib`.
+The raw and processed CSV files and generated model are not distributed in Git. Keep them local and load only trusted model artifacts. All dataset rights remain with their respective holders. See the [data dictionary](docs/data_dictionary.md), [cleaning documentation](docs/data_cleaning.md), and [EDA findings](docs/eda_findings.md) for additional context.
 
-The processed dataset and generated model are excluded from Git tracking and must be regenerated locally.
+### 4. Start FastAPI (CMD window 1)
 
-The original dataset is not redistributed through this repository. All rights remain with their respective holders.
+From the repository root with the virtual environment activated:
 
-## Run the Application
-
-After generating the local CSV and model, follow the detailed [Windows 11 application setup](docs/application_setup.md), including FastAPI, React, local Ollama RAG and Docker Compose.
-
-Quick start from the repository root with the virtual environment active:
-
-```powershell
+```cmd
 python -m pip install -r backend/requirements-api.txt
 python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-In a second PowerShell window:
+Leave this terminal running. Open [API health](http://127.0.0.1:8000/api/health) and [interactive API documentation](http://127.0.0.1:8000/docs).
 
-```powershell
-Set-Location frontend
-npm.cmd ci
-npm.cmd run dev
+### 5. Start React (CMD window 2)
+
+Open a second Command Prompt at the repository root:
+
+```cmd
+cd frontend
+npm ci
+npm run dev
 ```
 
-- Dashboard: http://127.0.0.1:5173 (use the actual URL printed by Vite if this port is occupied)
-- API documentation: http://127.0.0.1:8000/docs
-- Docker dashboard: http://localhost:8080 (see the setup guide)
-- [Architecture, API and viva guide](docs/application_design.md)
-- [Application report](docs/application_report.md)
+Open http://127.0.0.1:5173 or the actual local URL printed by Vite if the default port is occupied. Keep both terminals running.
+
+### 6. Configure the optional assistant provider
+
+The analytics and prediction features do not require an LLM API key. Generated assistant answers require a working RAG provider. The current backend supports Ollama (default) and Gemini. Follow the [local setup guide](docs/application_setup.md) for Ollama and the [hosted RAG notes](docs/hosted_rag.md) for hosted configuration. Never commit credentials or put them in frontend environment variables.
+
+If the provider is unavailable, the assistant can return evidence-only fallback responses; dataset calculations remain a separate path.
+
+### 7. Verify the application
+
+From the repository root with FastAPI running and the Python environment activated:
+
+```cmd
+python -m unittest discover -s backend/tests -v
+python scripts/check_application.py
+```
+
+For the frontend production build, run from the repository root in another terminal:
+
+```cmd
+cd frontend
+npm run build
+```
+
+The smoke test also supports `--rag` to require generated responses; a fallback alone does not demonstrate full generative RAG. The [Windows setup guide](docs/application_setup.md) includes detailed verification and Docker instructions.
+
+## Repository Structure
+
+```text
+Gamescope/
+├── backend/
+│   ├── app/                # FastAPI routes, analytics, insights, prediction
+│   ├── ml/                 # Local exported model (generated, not tracked)
+│   ├── rag/                # Retrieval and provider adapters
+│   ├── tests/              # Backend test suite
+│   ├── Dockerfile
+│   └── requirements-api.txt
+├── data/
+│   ├── raw/                # Local original Kaggle CSV
+│   └── processed/          # Local cleaned CSV
+├── docs/                   # Setup, analysis, design, and screenshots
+├── frontend/
+│   ├── src/                # React UI, API client, styles and assets
+│   ├── package.json
+│   └── vite.config.js
+├── knowledge_base/         # Source notes used by the research assistant
+├── notebooks/
+│   ├── 01_data_inspection.ipynb
+│   ├── 02_data_cleaning.ipynb
+│   ├── 03_exploratory_analysis.ipynb
+│   └── 04_machine_learning.ipynb
+├── scripts/
+│   └── check_application.py
+├── .env.example            # Configuration template (no private keys)
+├── compose.yaml            # Local container stack
+├── render.yaml             # Existing Render deployment template
+├── requirements.txt        # Notebook dependencies
+└── README.md
+```
+
+## Documentation
+
+| Document | Purpose |
+|---|---|
+| [Windows application setup](docs/application_setup.md) | Local setup, assistant configuration, Docker and checks |
+| [System architecture](docs/architecture.md) | Components, data flow and deployment roles |
+| [API reference](docs/api.md) | Endpoints, request validation, response fields and examples |
+| [Data pipeline and model evaluation](docs/data-and-model.md) | Cleaning, EDA, chronological validation and model limitations |
+| [Deployment and troubleshooting](docs/deployment.md) | Vercel, Railway, artifact provisioning and optional generation |
+| [Illustrated user guide](docs/user-guide.md) | Dashboard workflows, screenshots and contribution acknowledgments |
+| [Application design](docs/application_design.md) | Existing architecture, API and viva notes |
+| [Application report](docs/application_report.md) | Application implementation report |
+| [Data cleaning](docs/data_cleaning.md) | Data preparation decisions |
+| [Data dictionary](docs/data_dictionary.md) | Dataset fields and definitions |
+| [EDA findings](docs/eda_findings.md) | Exploratory analysis findings |
+| [Hosted RAG notes](docs/hosted_rag.md) | Hosted assistant configuration |
+| [Render setup](docs/render_setup.md) | Existing alternative deployment template |
+| [UI redesign](docs/ui-redesign.md) | Design rationale and before/after evidence |
 
 ## Development Roadmap
 
@@ -153,12 +221,15 @@ npm.cmd run dev
 - [x] Interactive dashboard implementation
 - [x] RAG integration code and source notes
 - [x] Docker configuration
-- [x] Synthetic API tests (17 passed, including simulated Ollama integration)
+- [x] Previously reported synthetic API tests (17 passed, including simulated Ollama integration; not rerun for this README update)
 - [x] React production build and browser smoke tests with synthetic fixtures
 - [x] UI redesign implementation (A1–A6), local build and basic manual real-data checks
 - [ ] Complete formal QA, edge-case and accessibility verification
 - [ ] Verify configured generated assistant responses and Docker on the project machine
-- [ ] Owner review, merge and approved deployment of the redesigned interface
+- [x] Repository-owner merge of the redesigned interface
+- [ ] Confirm deployment of the merged redesign on the hosted application
+- [x] Phase B project documentation (B1–B5): setup, architecture/API, data/model, deployment and illustrated user guide
+- [ ] Repository-owner review and merge of the Phase B documentation
 
 ## Machine Learning Results
 
@@ -176,9 +247,12 @@ The model improves on the baseline but has limited predictive accuracy. Sales es
 
 ## Project Status
 
-Under active development. The machine learning and integrated application implementations are complete, and the redesigned frontend has passed a local production build and basic manual checks of the market dashboard, EDA, library, prediction, assistant analytics, fallback and responsive layout. The redesign awaits repository-owner review.
+Under active development. The machine learning and integrated application implementations are complete, and the redesigned frontend has passed a local production build and basic manual checks of the market dashboard, EDA, library, prediction, assistant analytics, fallback and responsive layout. The UI redesign has been merged; hosted deployment and formal QA still require verification.
 
 ### Local Verification and Known Limitations
+
+- The dataset is a historical 2016 snapshot; incomplete review coverage, missing release years and skewed sales limit interpretation. Sales grouped by release year are not annual revenue or complete lifetime sales.
+- Model estimates do not account for budget, marketing, franchise strength, or modern market shifts; the held-out results indicate limited explanatory power.
 
 - `npm run build`: successful with Vite 6.4.6 (1,994 modules, 7.01 seconds). A non-blocking warning was reported for a JavaScript bundle larger than 500 kB.
 - Dataset analytics and source citations were observed working locally.
