@@ -1,0 +1,16 @@
+services:
+  prepare:
+    build:
+      context: .
+      dockerfile: scripts/Dockerfile.prepare
+      args:
+        SKLEARN_VERSION: ${SKLEARN_VERSION:-1.10.0}
+        NUMPY_VERSION: ${NUMPY_VERSION:-2.5.5}
+        PANDAS_VERSION: ${PANDAS_VERSION:-3.1.2}
+        SCIPY_VERSION: ${SCIPY_VERSION:-1.18.1}
+        JOBLIB_VERSION: ${JOBLIB_VERSION:-1.6.0}
+    volumes:
+      - ./notebooks:/app/notebooks:ro
+      - ./data/raw:/app/data/raw:ro
+      - ./data/processed:/app/data/processed
+      - ./backend/ml:/app/backend/ml

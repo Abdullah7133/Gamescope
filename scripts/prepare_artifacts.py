@@ -23,6 +23,8 @@ def main():
     if not args.force and present(DATA) and present(MODEL):
         print("Existing artifacts found; skipping preparation.")
         return
+    if not args.force and (DATA.exists() or MODEL.exists()):
+        parser.exit(1, "Incomplete artifacts. Back up both outputs before using --force.\n")
     if not present(RAW):
         parser.exit(1, f"Missing dataset: {RAW}\nDownload it from https://www.kaggle.com/datasets/rush4ratio/video-game-sales-with-ratings\n")
     os.environ.setdefault("MPLBACKEND", "Agg")
