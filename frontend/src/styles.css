@@ -762,3 +762,304 @@ select,input:not([type=checkbox]){font-weight:400}
   .main .metric-label { font-size: 11px; }
   .main .panel-heading h2 { font-size: 16px; }
 }
+
+/* A4 — responsive market workspace, matching the approved desktop/mobile composition. */
+.page-overview .content { gap: 12px; padding-top: 12px; }
+.main .overview-hero {
+  min-height: 125px;
+  border-left: 0;
+  padding: 12px 12px 9px 20px;
+  margin: 0;
+  align-items: flex-start;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f4f8fc;
+  isolation: isolate;
+}
+.main .overview-hero::before {
+  position: absolute;
+  content: "";
+  width: 6px;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  border-radius: 4px;
+  background: var(--chart-sky);
+}
+.overview-hero .heading-copy { position: relative; z-index: 1; max-width: 70%; }
+.main .overview-hero h1 { font-size: clamp(34px,3.7vw,49px); margin: 2px 0; }
+.main .overview-hero p { margin-top: 4px; font-size: 14px; }
+.hero-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(46%, 585px);
+  aspect-ratio: 575 / 120;
+  background: url("./sidebar-assets/approved-desktop.webp") no-repeat;
+  background-size: 237.3913% 634.1667%;
+  background-position: 100% 6.8643%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 20%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 20%);
+  pointer-events: none;
+  z-index: -1;
+}
+.hero-link {
+  border: 0;
+  padding: 0;
+  margin-top: 5px;
+  background: transparent;
+  color: #0861b8;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.hero-link:hover { text-decoration: underline; }
+
+/* Primary filters fit the reference; optional publisher and custom range remain available. */
+.main .compact-filters {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 5px 0 2px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.compact-filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: stretch;
+}
+.main .filter-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #b5c2d1;
+  box-shadow: 0 1px 3px #0b234014;
+  border-radius: 8px;
+  background: #fff;
+  min-width: 0;
+  padding: 0 9px;
+  color: var(--display-ink);
+  min-height: 37px;
+}
+.filter-control svg { flex: none; }
+.filter-control strong { white-space: nowrap; font-size: 13px; }
+.main .filter-control select {
+  border: 0;
+  padding: 6px 2px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 34px;
+  flex: 1;
+}
+.main .reset-filters {
+  background: linear-gradient(100deg,#0876e6,#1463c7);
+  font-size: 13px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.main .more-filters { font-size: 12px; font-weight: 700; align-self: flex-start; }
+.main .publisher-control { max-width: 410px; }
+.custom-year-range { display: flex; gap: 12px; align-items: flex-end; }
+.custom-year-range label { flex: 0 1 170px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; }
+.main .custom-year-range input { min-height: 35px; padding: 6px 8px; }
+
+/* Compact live KPI cards: left icon tile, dark numeric hierarchy and original artwork. */
+.overview-metrics { gap: 10px; }
+.main .overview-metrics .metric {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: inline-size;
+  min-height: 94px;
+  padding: 12px 10px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  background: #fcfdff;
+}
+.metric-copy { min-width: 0; flex: 1; position: relative; z-index: 1; }
+.metric-copy > strong, .metric-copy > small { display: block; }
+.metric-copy > strong { margin: 3px 0; }
+.main .overview-metrics .metric-label { font-size: 12px; line-height: 1.14; }
+.main .overview-metrics .metric strong { font-size: clamp(18px,13.3cqw,32px); line-height: 1.1; letter-spacing: -.8px; }
+.main .overview-metrics .metric small { font-size: 11px; line-height: 1.25; }
+.metric-icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  background: linear-gradient(140deg, #08a1ed,#0960ca);
+  color: white;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 1px 1px #ffffff50, 0 2px 5px #0b23401a;
+}
+.metric-teal .metric-icon { background: linear-gradient(140deg, #0bbfc2,#079a9f); }
+.metric-amber .metric-icon { background: linear-gradient(140deg, #ffb735,#ee8d10); }
+.metric-purple .metric-icon { background: linear-gradient(140deg, #a37bf4,#754bdd); }
+.metric-art {
+  position: absolute;
+  width: 62px;
+  height: 45px;
+  bottom: 0;
+  right: 0;
+  background-image: url("./sidebar-assets/approved-desktop.webp");
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: -1;
+  opacity: .82;
+  -webkit-mask-image: linear-gradient(135deg, transparent 0%, #000 42%);
+  mask-image: linear-gradient(135deg, transparent 0%, #000 42%);
+}
+
+/* Compact analytics cards, real API values and responsive chart grid. */
+.overview-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 12px; align-items: start; }
+.main .overview-grid .panel { --panel-inset: 12px; min-height: 0; }
+.main .overview-grid .panel-heading { margin-bottom: 8px; }
+.main .panel-heading h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.panel-heading h2 > svg { flex: none; }
+.main .overview-grid .panel-heading h2 { font-size: 18px; padding: 7px 11px; line-height: 1.15; }
+.chart-note {
+  margin-left: auto;
+  border: 1px solid #9edcf8aa;
+  border-radius: 20px;
+  padding: 3px 7px;
+  font-family: var(--dashboard-font);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.1;
+  white-space: normal;
+}
+.overview-grid .chart { height: 205px; }
+.overview-grid .donut-layout { min-height: 205px; gap: 12px; flex-direction: row; }
+.overview-grid .donut { width: min(180px,43%); height: 180px; }
+.donut-center { pointer-events: none; gap: 2px; }
+.donut-center strong { font-weight: 700; font-size: 14px; color: var(--text); }
+.donut-center span { font-size: 11px; color: var(--text); }
+.main .overview-grid .region-list { gap: 8px; min-width: 0; }
+.main .overview-grid .region-list > div { font-size: 12px; grid-template-columns: 12px minmax(0,1fr) auto; gap: 5px; }
+.main .overview-grid .region-list small { font-size: 10px; }
+.overview-grid .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+.main .overview-grid .region-list strong { font-size: 12px; }
+.overview-grid .genre-columns { height: 190px; }
+.all-genres { margin-top: 5px; padding: 5px 7px; }
+.main .all-genres summary { font-size: 12px; color: #0861b8; }
+.key-insights { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.key-insights li { display: flex; align-items: flex-start; gap: 9px; color: var(--text); background: #eaf2fb; border-radius: 5px; padding: 8px 9px; font-size: 13px; line-height: 1.35; }
+.key-insights svg { color: #1463c7; width: 19px; height: 19px; flex: none; }
+@media(min-width:1201px) {
+  .page-overview .content { padding-inline: 18px; }
+  .overview-grid { grid-template-columns: 1.16fr .84fr; }
+}
+@media(max-width:1200px) and (min-width:901px) {
+  .overview-grid { grid-template-columns: 1fr; }
+  .compact-filter-row { grid-template-columns: 1fr 1fr; }
+}
+@media(max-width:900px) {
+  .page-overview .content { padding: 10px; gap: 10px; }
+  .main .overview-hero { min-height: 125px; padding: 10px 10px 8px 13px; }
+  .main .overview-hero::before { width: 4px; }
+  .overview-hero .heading-copy { max-width: 100%; width: 100%; }
+  .main .overview-hero h1 { font-size: clamp(25px,6.8vw,37px); margin: 2px 0; white-space: normal; }
+  .main .overview-hero p { max-width: 65%; font-size: 12px; line-height: 1.35; }
+  .main .overview-hero .page-kicker { font-size: 10px; }
+  .hero-art { width: 45%; aspect-ratio: 345 / 116; background-size: 395.6522% 656.0345%; background-position: 100% 7.4419%; }
+  .hero-link { font-size: 11px; }
+  .compact-filter-row { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .compact-filter-row > .filter-control:nth-child(-n+2) { grid-column: 1/-1; }
+  .main .filter-control { padding: 0 7px; gap: 6px; min-height: 34px; }
+  .filter-control svg { width: 19px; height: 19px; }
+  .main .filter-control select { min-height: 30px; padding: 4px 2px; font-size: 12px; }
+  .filter-control strong { font-size: 12px; }
+  .main .reset-filters { font-size: 12px; padding: 5px 8px; gap: 5px; }
+  .reset-filters svg { width: 17px; height: 17px; }
+  .custom-year-range { gap: 6px; }
+  .custom-year-range label { flex: 1; }
+  .overview-metrics { grid-template-columns: 1fr 1fr; gap: 7px; }
+  .main .overview-metrics .metric { min-height: 83px; padding: 8px 6px; gap: 6px; }
+  .metric-icon { width: 34px; height: 34px; border-radius: 8px; }
+  .metric-icon svg { width: 23px; height: 23px; }
+  .main .overview-metrics .metric-label { font-size: 10px; }
+  .main .overview-metrics .metric strong { font-size: clamp(17px,13cqw,26px); letter-spacing: -.7px; }
+  .main .overview-metrics .metric small { font-size: 10px; }
+  .metric-art { width: 48px; height: 35px; opacity: .7; }
+  .overview-grid { grid-template-columns: 1fr; gap: 10px; }
+  .main .overview-grid .panel-heading h2 { font-size: 15px; padding: 7px 9px; }
+  .overview-grid .chart { height: 190px; }
+  .overview-grid .genre-columns { height: 180px; }
+  .overview-grid .donut-layout { min-height: 185px; gap: 8px; }
+  .overview-grid .donut { width: min(155px,46%); height: 155px; }
+  .donut-center strong { font-size: 12px; }
+  .donut-center span { font-size: 10px; }
+  .chart-note { font-size: 9px; padding: 2px 5px; }
+  .key-insights li { font-size: 12px; }
+  /* Fit artwork and footer on typical phone heights; drawer is still scrollable. */
+  .sidebar.open { gap: 12px; }
+  .sidebar.open .sidebar-art { height: clamp(170px, calc(100dvh - 435px), 260px); aspect-ratio: auto; }
+  .sidebar.open .side-bottom { padding-top: 10px; }
+}
+
+.metric-blue .metric-art { background-size: 2201.61290% 1691.11111%; background-position: 37.98926% 40.64246%; }
+.metric-teal .metric-art { background-size: 2527.77778% 1691.11111%; background-position: 60.79329% 40.50279%; }
+.metric-amber .metric-art { background-size: 2353.44828% 1654.34783%; background-position: 80.41316% 40.41958%; }
+.metric-purple .metric-art { background-size: 2353.44828% 1492.15686%; background-position: 99.46442% 39.85915%; }
+
+/* A4 polish — slightly larger filter text and clean decorative artwork. */
+.main .filter-control strong,
+.main .filter-control select { font-size: 14px; }
+@media (max-width: 900px) {
+  .main .filter-control strong,
+  .main .filter-control select { font-size: 13px; }
+}
+
+/* Keep the colored icon tiles clean: the earlier KPI icon rules must not
+   put a second background behind the white controller/database/monitor icons. */
+.main .overview-metrics .metric-icon svg {
+  background: transparent;
+  color: #fff;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* Recreate the small decorative shapes without copying any adjacent text
+   from the reference image. The release-records controller crop is unchanged. */
+.metric-teal .metric-art {
+  background:
+    linear-gradient(#91dfe2,#76cfd4) 34% 88% / 19% 26% no-repeat,
+    linear-gradient(#79d8dc,#5bc6ce) 66% 88% / 19% 50% no-repeat,
+    linear-gradient(#70cfd6,#4dbfc7) 97% 88% / 19% 80% no-repeat;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.metric-amber .metric-art {
+  background: linear-gradient(135deg, transparent 48%, #fff0d7 49% 64%, #ffe1b1 65% 83%, #ffd097 84%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.metric-purple .metric-art {
+  background: linear-gradient(135deg, transparent 65%, #eee7ff 66% 81%, #d8c9f7 82%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.metric-purple .metric-art::before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  top: 2px;
+  right: 12px;
+  background:
+    linear-gradient(#c7cef7,#c7cef7) center / 7px 22px no-repeat,
+    linear-gradient(#c7cef7,#c7cef7) center / 22px 7px no-repeat;
+}
+@media(max-width:900px) {
+  .metric-purple .metric-art::before { transform: scale(.8); transform-origin: top right; right: 9px; }
+}
