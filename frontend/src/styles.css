@@ -358,3 +358,407 @@ select,input:not([type=checkbox]){font-weight:400}
   .breakdown>div{grid-template-columns:60px 1fr auto;gap:5px;font-size:12px}
   .breakdown small{display:block;font-size:10px}
 }
+
+/* A3 - Application shell and responsive navigation */
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100dvh;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:24px;padding:24px 15px 18px;background:linear-gradient(160deg,var(--navy) 45%,var(--deep-blue));color:white;border:0}
+.sidebar .brand{padding:0 8px 23px;border-bottom:2px solid #d2e9fa;font-size:25px;gap:9px;white-space:nowrap}
+.sidebar .brandmark,.mobile-brand .brandmark{background:transparent;color:var(--light-blue);box-shadow:none;width:42px;height:42px}
+.sidebar .brand small,.mobile-brand .brand small{color:#e4edf9;text-transform:uppercase;letter-spacing:1.4px;font-size:9px}
+.nav-caption{text-transform:uppercase;font-size:12px;font-weight:750;letter-spacing:.7px;padding:0 10px;margin-bottom:12px;color:#e4edf9}
+.sidebar nav{display:flex;flex-direction:column;gap:6px;height:auto}
+.sidebar .nav-item{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:8px;font-size:13px;font-weight:650;min-height:45px;white-space:nowrap}
+.sidebar .nav-item svg{display:block;flex:none;color:inherit}
+.nav-number{font-size:12px;font-variant-numeric:tabular-nums}
+.sidebar .nav-item.active{background:var(--light-blue);color:var(--navy);border-color:transparent;box-shadow:none;font-weight:800}
+.sidebar-landscape{margin-top:auto;min-height:70px;flex:0 1 190px;display:flex;align-items:flex-end;margin-inline:-15px;pointer-events:none}
+.sidebar-art{display:block;width:100%;max-height:190px}
+.sidebar .side-bottom{display:flex;flex-direction:column;gap:7px;margin:0 8px;padding-top:14px;border-top:2px solid #d2e9fa;color:white;font-size:12px}
+.sidebar .side-bottom strong{font-size:14px;letter-spacing:.5px}
+.sidebar .side-bottom small{display:block;color:#dcecf9;font-size:11px}
+.sidebar .side-bottom a{color:var(--light-blue);font-size:11px}
+.main{min-width:0}
+.topbar{display:flex;position:sticky;top:0;z-index:10;min-height:60px;height:auto;padding:10px 24px;gap:14px;background:linear-gradient(100deg,#e1edf9,#f5f9fd);border-bottom:1px solid var(--line)}
+.breadcrumb{font-size:14px;font-weight:700;color:var(--primary);gap:10px;white-space:normal}
+.breadcrumb span{color:var(--text)}
+.header-actions{display:flex;align-items:center;gap:15px;margin-left:auto;flex:none}
+.header-search{display:flex;align-items:center;gap:8px;padding:8px 15px;background:white;color:var(--text);border:1px solid var(--line);border-radius:24px;font-size:12px}
+.header-actions .service{font-size:11px;white-space:nowrap;color:var(--muted)}
+.header-actions .status-dot.online{background:#087f75;box-shadow:none}
+.workspace-avatar{display:grid;place-items:center;width:35px;height:35px;border-radius:50%;background:var(--primary);color:white;font-weight:800;font-size:12px;flex:none}
+.mobile-brand,.sidebar .close-menu,.mobile-menu{display:none}
+.content{max-width:1580px;padding:22px 24px;gap:18px}
+.heading{position:relative;align-items:center;min-width:0;padding:8px 0 8px 15px;border-left:5px solid var(--chart-sky)}
+.heading h1::before{content:none}
+.page-kicker{display:block;font-size:11px;letter-spacing:1.6px;font-weight:800;color:var(--primary);margin-bottom:6px}
+.heading h1{font-size:clamp(27px,3.2vw,42px);line-height:1.12}
+.drawer-backdrop{display:none}
+@media(min-width:901px) and (max-width:1200px){
+ .shell{grid-template-columns:230px minmax(0,1fr)}
+ .sidebar{padding-inline:12px}.sidebar .brand{font-size:22px}.sidebar .nav-item{gap:8px;font-size:12px}
+ .sidebar-landscape{margin-inline:-12px}.content{padding:18px}.topbar{padding-inline:18px}
+ .filters{display:block}.filter-title{flex-direction:row;margin-bottom:10px}.filter-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-two{grid-template-columns:1fr}
+ .header-actions{gap:9px}.header-search{padding:8px}.header-search span{display:none}
+}
+@media(max-width:900px){
+ .shell{display:block}.sidebar{display:none;position:fixed;inset:0 auto 0 0;width:min(310px,86vw);height:100dvh;z-index:40;padding:22px 15px 18px;box-shadow:8px 0 32px #0b234055}
+ .sidebar.open{display:flex}.sidebar .close-menu{display:flex;position:absolute;top:9px;right:8px;color:white;background:transparent;border:0;padding:5px}
+ .sidebar .brand{padding-right:25px;font-size:23px}.sidebar .nav-item{font-size:14px}
+ .drawer-backdrop{display:block;position:fixed;inset:0;background:#0b234077;z-index:30}
+ .topbar{background:var(--navy);color:white;padding:9px 12px;gap:8px;min-height:58px}
+ .mobile-menu{display:inline-flex;background:transparent;border:0;color:white;padding:5px;flex:none}
+ .mobile-brand{display:block;min-width:0}.mobile-brand .brand{font-size:20px;gap:5px;white-space:nowrap}.mobile-brand .brandmark{width:32px;height:32px}.mobile-brand .brandmark svg{width:26px}.mobile-brand .brand small{font-size:8px;letter-spacing:.7px}
+ .breadcrumb{display:none}.header-actions{gap:8px}.header-search{display:none}.header-actions .service{font-size:0;gap:0}.header-actions .status-dot{width:9px;height:9px}.header-actions .status-dot.online{background:var(--light-blue)}
+ .workspace-avatar{width:30px;height:30px;background:var(--light-blue);color:var(--navy)}
+ .content{padding:16px;gap:14px}.heading{align-items:flex-start;gap:10px}.heading h1{font-size:clamp(27px,5vw,38px)}
+}
+@media(max-width:380px){.mobile-brand .brand{font-size:17px}.mobile-brand .brandmark{width:27px}.header-actions{gap:5px}.topbar{padding-inline:8px}.content{padding:12px}.page-kicker{font-size:10px}}
+
+/* A3 refinement — match the approved sidebar artwork and typography.
+   The design image is only used as two cropped decorative backgrounds.
+   All navigation labels, metrics and controls remain live React elements. */
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("./sidebar-assets/BarlowCondensed_700Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+.sidebar {
+  background: linear-gradient(155deg, #0b1d3a 0%, #0c2243 54%, #103154 100%);
+  padding-top: 12px;
+  gap: 18px;
+}
+.sidebar .brand {
+  padding: 0 4px 18px;
+  gap: 7px;
+  font-size: 25px;
+  letter-spacing: -.8px;
+}
+.sidebar .brand span:not(.controller-logo),
+.mobile-brand .brand span:not(.controller-logo) { color: #e5f6ff; }
+.sidebar .brand small { font-size: 10px; letter-spacing: 1.25px; }
+/* Crop the original filled blue controller emblem from the approved mockup. */
+.sidebar .controller-logo,
+.mobile-brand .controller-logo {
+  background-image: url("./sidebar-assets/approved-desktop.webp");
+  background-repeat: no-repeat;
+  background-size: 2068.1818% 1463.4615%;
+  background-position: 1.7706% 1.6925%;
+  width: 56px;
+  height: auto;
+  aspect-ratio: 66 / 52;
+  border-radius: 0;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse at center, #000 62%, transparent 100%);
+}
+.sidebar .nav-caption {
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: .5px;
+  margin-bottom: 14px;
+  padding-inline: 8px;
+}
+.sidebar nav { gap: 4px; }
+.sidebar .nav-item {
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  gap: 11px;
+  padding: 10px 10px;
+  min-height: 44px;
+  letter-spacing: .05px;
+}
+.sidebar .nav-number { font: inherit; font-variant-numeric: tabular-nums; min-width: 20px; }
+.sidebar .nav-item svg { width: 23px; height: 23px; }
+.sidebar .nav-item.active {
+  background: linear-gradient(110deg, #b7e7fb, #8fd5f5);
+  color: #0b2340;
+  font-weight: 700;
+}
+.sidebar-landscape {
+  flex: 0 0 auto;
+  margin-top: auto;
+  margin-bottom: -12px;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Crop only the artwork (x:0–272, y:380–664) out of the 1365×761 reference. */
+.sidebar-art {
+  width: 100%;
+  aspect-ratio: 272 / 284;
+  max-height: none;
+  flex: none;
+  background-image: url("./sidebar-assets/approved-desktop.webp");
+  background-repeat: no-repeat;
+  background-size: 501.8382% 267.9577%;
+  background-position: 0% 79.6646%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 87%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 87%, transparent);
+}
+.sidebar .side-bottom {
+  flex: none;
+  position: relative;
+  gap: 5px;
+  padding-top: 12px;
+  margin-top: 0;
+}
+.sidebar .side-bottom strong {
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-size: 17px;
+  letter-spacing: .2px;
+}
+.sidebar .side-bottom::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  right: 0;
+  width: 35px;
+  height: 16px;
+  background: repeating-linear-gradient(90deg, #9edcf8 0 7px, transparent 7px 12px);
+  transform: skewX(-30deg);
+  pointer-events: none;
+}
+@media(min-width:901px) and (max-width:1200px) {
+  .sidebar .brand { font-size: 22px; gap: 5px; }
+  .sidebar .controller-logo { width: 48px; }
+  .sidebar .brand small { font-size: 9px; letter-spacing: .8px; }
+  .sidebar .nav-item { font-size: 17px; gap: 7px; padding-inline: 7px; }
+}
+@media(max-width:900px) {
+  .sidebar { padding-top: 20px; gap: 18px; }
+  .sidebar .brand { font-size: 24px; padding: 0 20px 18px 2px; }
+  .sidebar .controller-logo { width: 48px; }
+  .sidebar .brand small { font-size: 9px; }
+  .sidebar .nav-item { font-size: 19px; min-height: 45px; }
+  .sidebar .nav-item:not(.active) { border-bottom-color: #ffffff22; border-radius: 4px; }
+  .mobile-brand .controller-logo { width: 37px; }
+  .mobile-brand .brand { gap: 5px; }
+}
+@media(max-width:380px) {
+  .sidebar .brand { font-size: 22px; }
+  .sidebar .controller-logo { width: 44px; }
+  .sidebar .nav-item { font-size: 18px; gap: 8px; }
+  .mobile-brand .controller-logo { width: 31px; }
+}
+
+/* A3 finishing touches — approved type hierarchy throughout the workspace */
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("./sidebar-assets/BarlowCondensed_400Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+.sidebar .controller-logo { transform: translateY(4px); }
+
+/* Condensed analytics typography, with a wide, heavy display heading. */
+.main {
+  --dashboard-font: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  font-family: var(--dashboard-font);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.main .mobile-brand .brand,
+.main .workspace-avatar {
+  font-family: var(--font-family);
+}
+.main .breadcrumb { font-size: 18px; font-weight: 700; }
+.main .header-search { font-size: 15px; }
+.main .header-actions .service { font-size: 13px; }
+.main .page-kicker {
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+.main .heading h1 {
+  font-family: var(--font-family);
+  font-size: clamp(30px, 3.5vw, 46px);
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -1.4px;
+  text-transform: capitalize;
+}
+.main .heading p { font-size: 16px; line-height: 1.35; }
+.main h2, .main h3 {
+  font-family: var(--dashboard-font);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.main h2, .main .panel-heading h2 { font-size: 22px; line-height: 1.2; }
+.main h3 { font-size: 18px; }
+.main .panel-heading p { font-size: 15px; line-height: 1.4; }
+.main .filter-title { font-size: 16px; font-weight: 700; }
+.main .filter-fields label,
+.main .prediction-form label { font-size: 15px; font-weight: 700; }
+.main input, .main select, .main textarea { font-size: 16px; font-weight: 400; }
+.main .primary, .main .secondary, .main .prompt-button { font-weight: 700; }
+.main .metric-label { text-transform: uppercase; font-size: 16px; font-weight: 700; line-height: 1.15; }
+.main .metric strong {
+  font-family: var(--font-family);
+  font-weight: 850;
+  font-size: clamp(24px, 2.6vw, 34px);
+  letter-spacing: -1px;
+}
+.main .metric small { font-size: 15px; line-height: 1.25; }
+.main .region-list > div { font-size: 16px; line-height: 1.2; }
+.main .region-list strong { font-weight: 700; }
+.main .region-list small { font-size: 14px; }
+.main .recharts-text, .main .recharts-legend-item-text {
+  font-family: var(--dashboard-font);
+  font-size: 13px;
+}
+.main table { font-size: 15px; }
+.main thead th, .main .sort-button { font-size: 14px; font-weight: 700; }
+.main .muted, .main .pagination, .main .text-button,
+.main .compare-region, .main .notice p, .main .explain,
+.main .section-intro p, .main .breakdown, .main summary,
+.main details p, .main details a, .main .chat-note {
+  font-size: 14px;
+}
+.main .estimate-label, .main .chat-title strong, .main .comparison-title { font-weight: 700; }
+.main .prediction-result > strong, .main .compare-value {
+  font-family: var(--font-family);
+  font-weight: 800;
+}
+.main footer { font-size: 13px; }
+
+@media(max-width:900px) {
+  .main .header-actions .service { font-size: 0; }
+  .main .heading h1 { font-size: clamp(28px, 6.3vw, 38px); }
+  .main .heading p { font-size: 15px; }
+  .main .page-kicker { font-size: 10px; letter-spacing: 1px; }
+  .main .panel-heading h2 { font-size: 20px; }
+  .main .metric strong { font-size: clamp(22px, 5.7vw, 29px); }
+  .main .metric-label { font-size: 14px; }
+  .main .metric small { font-size: 13px; }
+  .main .region-list > div { font-size: 15px; }
+}
+@media(max-width:380px) {
+  .main .metric strong { font-size: clamp(19px, 5.3vw, 23px); }
+  .main .metric-label { font-size: 13px; }
+  .main .recharts-text { font-size: 12px; }
+}
+
+/* Approved dashboard typography and headline accents. */
+@font-face {
+  font-family: "GameScope UI";
+  src: url("./sidebar-assets/Roboto_400Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "GameScope UI";
+  src: url("./sidebar-assets/Roboto_700Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+.main {
+  --dashboard-font: "GameScope UI", "Segoe UI", sans-serif;
+  --display-ink: #10243d;
+  --display-blue: #0867c9;
+  font-family: var(--dashboard-font);
+  color: var(--display-ink);
+  font-size: 14px;
+}
+.main .breadcrumb {
+  font-family: var(--dashboard-font);
+  font-size: 16px;
+  font-weight: 700;
+  color: #0861b8;
+}
+.main .breadcrumb span { color: var(--display-ink); }
+.main .header-search { font-size: 13px; color: var(--display-ink); }
+.main .page-kicker {
+  font-family: var(--dashboard-font);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: #14599a;
+}
+.main .heading h1 {
+  font-family: var(--font-family);
+  font-size: clamp(32px, 3.65vw, 49px);
+  font-weight: 850;
+  color: var(--display-ink);
+  letter-spacing: -1.6px;
+  line-height: 1.12;
+}
+.main .heading-accent { color: var(--display-blue); }
+.main .heading p {
+  color: #17263c;
+  font-family: var(--dashboard-font);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.main .filter-title, .main .filter-fields label,
+.main .prediction-form label {
+  color: var(--display-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.main input, .main select, .main textarea { font-size: 14px; }
+.main .metric-label {
+  font-family: var(--dashboard-font);
+  font-size: 13px;
+  color: var(--display-ink);
+  font-weight: 700;
+  letter-spacing: -.15px;
+}
+.main .metric strong {
+  color: var(--display-ink);
+  font-family: var(--font-family);
+  font-size: clamp(24px, 2.75vw, 35px);
+  font-weight: 850;
+  letter-spacing: -.9px;
+}
+.main .metric small { color: #26374c; font-size: 13px; }
+.main h2, .main h3 { font-family: var(--dashboard-font); color: var(--display-ink); }
+.main .panel { --panel-inset: 18px; padding: var(--panel-inset); }
+.main .panel-heading h2 {
+  margin: calc(-1 * var(--panel-inset)) calc(-1 * var(--panel-inset)) 0;
+  padding: 9px 14px;
+  border-radius: 11px 11px 0 0;
+  background: linear-gradient(105deg, #164f87, #2167a7);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.25px;
+}
+.main .panel-heading p { color: #3e5065; font-size: 13px; margin-top: 9px; }
+.main .region-list > div { font-size: 14px; color: var(--display-ink); }
+.main .region-list strong { color: var(--display-ink); }
+.main .region-list small { color: #526477; font-size: 12px; }
+.main .recharts-text { font-family: var(--dashboard-font); font-size: 12px; fill: #263a53; }
+.main .recharts-legend-item-text { font-family: var(--dashboard-font); font-size: 12px; }
+.main table { font-size: 13px; }
+.main thead th, .main .sort-button { font-size: 12px; }
+.main .muted, .main .pagination, .main .text-button, .main .compare-region,
+.main .notice p, .main .explain, .main .section-intro p,
+.main .breakdown, .main summary, .main details p, .main details a,
+.main .chat-note { font-size: 13px; }
+@media(max-width:900px) {
+  .main .heading h1 { font-size: clamp(28px, 6.7vw, 38px); letter-spacing: -1px; }
+  .main .page-kicker { font-size: 11px; letter-spacing: 1.2px; }
+  .main .heading p { font-size: 13px; }
+  .main .panel { --panel-inset: 13px; }
+  .main .panel-heading h2 { font-size: 17px; }
+  .main .metric strong { font-size: clamp(21px, 5.7vw, 28px); }
+  .main .metric-label { font-size: 12px; }
+  .main .metric small { font-size: 12px; }
+  .main .region-list > div { font-size: 13px; }
+  .main .recharts-text { font-size: 11px; }
+}
+@media(max-width:380px) {
+  .main .metric strong { font-size: clamp(19px, 5.3vw, 23px); }
+  .main .metric-label { font-size: 11px; }
+  .main .panel-heading h2 { font-size: 16px; }
+}

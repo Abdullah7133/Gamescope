@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { Activity, ArrowDown, ArrowUp, BarChart3, Bot, ChevronLeft, ChevronRight, Database, Gamepad2, Globe2, Layers, Search, SlidersHorizontal, Sparkles, TrendingUp, X, Send, ExternalLink, GitCompareArrows, Menu, CalendarDays } from 'lucide-react'
+import React, { useEffect, useState, useRef } from 'react'
+import { Activity, ArrowDown, ArrowUp, BarChart3, Bot, ChevronLeft, ChevronRight, Database, Gamepad2, Globe2, Layers, Search, SlidersHorizontal, Sparkles, TrendingUp, X, Send, ExternalLink, GitCompareArrows, Menu, CalendarDays, House, MessageCircle } from 'lucide-react'
 import { ResponsiveContainer, BarChart, Bar, AreaChart, Area, ScatterChart, Scatter, ReferenceLine, XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell } from 'recharts'
 import { api, emptyFilters, number, millions, queryString } from './api'
 
@@ -8,8 +8,8 @@ const colors = ['var(--chart-blue)', 'var(--chart-teal)', 'var(--chart-amber)', 
 const axis = { fill: 'var(--muted)', fontSize: 11 }
 const tooltip = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--text)' }
 const nav = [
-  ['overview','Market overview',BarChart3], ['insights','EDA insights',Activity], ['games','Game library',Database],
-  ['predict','Sales prediction',TrendingUp], ['assistant','Ask GameScope',Bot]
+  ['overview','Market Overview',House], ['insights','EDA Insights',BarChart3], ['games','Game Library',Layers],
+  ['predict','Sales Prediction',TrendingUp], ['assistant','Ask GameScope',MessageCircle]
 ]
 
 function useRequest(url) {
@@ -32,23 +32,61 @@ function RequestState({ state, children }) {
   return state.data ? children(state.data) : null
 }
 
+function Brand() {
+  return <div className="brand"><span className="brandmark controller-logo" aria-hidden="true"/><div>Game<span>Scope</span><small>Market intelligence</small></div></div>
+}
+
+function SidebarArt() {
+  // Display only the mountain and flag region of the approved design asset.
+  return <div className="sidebar-art" aria-hidden="true"/>
+}
+
 function App() {
   const [page, setPage] = useState('overview')
   const [filters, setFilters] = useState(emptyFilters)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  const menuButton = useRef(null), sidebarRef = useRef(null)
   const health = useRequest('/api/health')
   const options = useRequest('/api/options')
   const validRange = !filters.year_from || !filters.year_to || +filters.year_from <= +filters.year_to
   const q = queryString(filters)
   const go = id => { setPage(id); setMenuOpen(false); window.scrollTo(0,0) }
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 900px)')
+    const update = () => { setMobile(media.matches); if (!media.matches) setMenuOpen(false) }
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  useEffect(() => {
+    if (!mobile || !menuOpen) return
+    const oldOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const items = () => [...sidebarRef.current.querySelectorAll('button, a[href]')]
+    items()[0]?.focus()
+    const key = e => {
+      if (e.key === 'Escape') setMenuOpen(false)
+      if (e.key === 'Tab') {
+        const list = items(), first = list[0], last = list[list.length - 1]
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus() }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
+      }
+    }
+    document.addEventListener('keydown', key)
+    return () => { document.body.style.overflow = oldOverflow; document.removeEventListener('keydown', key); menuButton.current?.focus() }
+  }, [mobile, menuOpen])
+  const current = nav.find(x => x[0] === page)
   return <div className="shell">
-    <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
-      <button className="icon-btn close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}><X/></button><div className="brand"><div className="brandmark"><Gamepad2 size={25}/></div><div>Game<span>Scope</span><small>Market intelligence</small></div></div>
-      <nav aria-label="Main navigation">{nav.map(([id,label,Icon]) => <button key={id} onClick={() => go(id)} className={page === id ? 'nav-item active' : 'nav-item'} aria-current={page === id ? 'page' : undefined}><Icon size={19}/>{label}</button>)}</nav>
-      <div className="side-bottom"><div className="service"><span className={`status-dot ${health.data?.status === 'ok' ? 'online' : ''}`}/>{health.loading ? 'Connecting' : health.data ? 'API online' : 'API unavailable'}</div><small>Historical dataset · 2016 snapshot</small><a href="https://github.com/Abdullah7133/Gamescope" target="_blank" rel="noreferrer">Project repository <ExternalLink size={13}/></a></div>
+    {mobile && menuOpen && <div className="drawer-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true"/>}
+    <aside ref={sidebarRef} id="workspace-navigation" className={`sidebar ${menuOpen ? 'open' : ''}`} role={mobile && menuOpen ? 'dialog' : undefined} aria-modal={mobile && menuOpen ? true : undefined} aria-label="GameScope navigation">
+      <button className="icon-btn close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}><X/></button>
+      <Brand/>
+      <div className="nav-section"><p className="nav-caption">Explore / Analytics</p><nav aria-label="Main navigation">{nav.map(([id,label,Icon],i) => <button key={id} onClick={() => go(id)} className={page === id ? 'nav-item active' : 'nav-item'} aria-current={page === id ? 'page' : undefined}><Icon size={22}/><span className="nav-number">{String(i+1).padStart(2,'0')}</span><span>{label}</span></button>)}</nav></div>
+      <div className="sidebar-landscape"><SidebarArt/></div>
+      <div className="side-bottom"><strong>GAMESCOPE / V1.0</strong><small>Gaming Analytics Workspace</small><a href="https://github.com/Abdullah7133/Gamescope" target="_blank" rel="noreferrer">Project repository <ExternalLink size={13}/></a></div>
     </aside>
-    <main className="main">
-      <header className="topbar"><button className="icon-btn mobile-menu" aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><Menu/></button><div className="breadcrumb">GameScope <ChevronRight size={14}/> <span>{nav.find(x => x[0] === page)[1]}</span></div><span className="snapshot"><CalendarDays size={15}/> 2016 dataset</span></header>
+    <main className="main" aria-hidden={mobile && menuOpen ? true : undefined}>
+      <header className="topbar"><button ref={menuButton} className="icon-btn mobile-menu" aria-label="Open menu" aria-controls="workspace-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu/></button><div className="mobile-brand"><Brand/></div><div className="breadcrumb">Workspace <ChevronRight size={15}/> <span>{current[1]}</span></div><div className="header-actions"><button className="header-search" onClick={() => go('games')}><Search size={18}/><span>Search games</span></button><div className="service" role="status"><span className={`status-dot ${health.data?.status === 'ok' ? 'online' : ''}`}/>{health.loading ? 'Connecting' : health.data?.status === 'ok' ? 'API online' : 'API unavailable'}</div><span className="workspace-avatar" aria-label="GameScope">GS</span></div></header>
       <div className="content">
         {(page === 'overview' || page === 'insights' || page === 'games' || page === 'assistant') && <FilterBar filters={filters} setFilters={setFilters} options={options} validRange={validRange}/>}
         {!validRange && page !== 'predict' ? <div className="notice error">Starting year must not be later than ending year.</div> : <>
@@ -75,7 +113,8 @@ function FilterBar({ filters, setFilters, options, validRange }) {
 }
 
 function Heading({title, description, action}) {
-  return <div className="heading"><div><h1>{title}</h1><p>{description}</p></div>{action}</div>
+  const isOverview = title.toLowerCase() === 'market overview'
+  return <div className="heading"><div><span className="page-kicker">{String(nav.findIndex(n=>n[1].toLowerCase()===title.toLowerCase())+1).padStart(2,'0')} / MARKET INTELLIGENCE</span><h1>{isOverview ? <>Market <span className="heading-accent">Overview.</span></> : title}</h1><p>{description}</p></div>{action}</div>
 }
 function Panel({title, note, children, className=''}) {
   return <section className={`panel ${className}`}><div className="panel-heading"><h2>{title}</h2>{note && <p>{note}</p>}</div>{children}</section>
