@@ -60,13 +60,18 @@ class GeminiEmbeddings(Embeddings):
 
 
 def complete(system, prompt):
-    model = os.getenv('GEMINI_CHAT_MODEL', 'gemini-3.1-flash-lite')
+    model = os.getenv('GEMINI_CHAT_MODEL', '').strip().removeprefix('models/') or 'gemini-3.1-flash-lite'
     result = request(model, 'generateContent', {
         'systemInstruction': {'parts': [{'text':system}]},
         'contents': [{'role':'user', 'parts':[{'text':prompt}]}],
         'generationConfig': {'maxOutputTokens': 1024}
     })
+    from .assistant import SafetyBlock
+    if result.get('promptFeedback', {}).get('blockReason'):
+        raise SafetyBlock()
     candidate = result['candidates'][0]
+    if candidate.get('finishReason') not in ('STOP', 'MAX_TOKENS'):
+        raise SafetyBlock()
     if candidate.get('finishReason') != 'STOP':
         raise ValueError('Incomplete generation')
     return ''.join(p.get('text','') for p in candidate['content']['parts'] if not p.get('thought'))

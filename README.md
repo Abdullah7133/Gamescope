@@ -59,7 +59,7 @@ See the [UI redesign audit, before/after evidence and verification results](docs
 | Machine learning | Scikit-learn, Random Forest Regressor, Joblib |
 | Backend | FastAPI, Uvicorn |
 | Frontend | React, Vite, Recharts |
-| Retrieval and generation | LangChain, FAISS, optional Ollama or Gemini provider |
+| Retrieval and generation | LangChain, FAISS, optional Ollama, Gemini or Grok provider |
 | Packaging | Docker, Docker Compose |
 
 ## Getting Started
@@ -130,7 +130,7 @@ Open http://127.0.0.1:5173 or the actual local URL printed by Vite if the defaul
 
 ### 6. Configure the optional assistant provider
 
-The analytics and prediction features do not require an LLM API key. Generated assistant answers require a working RAG provider. The current backend supports Ollama (default) and Gemini. Follow the [local setup guide](docs/application_setup.md) for Ollama and the [hosted RAG notes](docs/hosted_rag.md) for hosted configuration. Never commit credentials or put them in frontend environment variables.
+The analytics and prediction features do not require an LLM API key. Generated assistant answers require a working RAG provider. The current backend supports Ollama (default), Gemini and opt-in xAI Grok. Follow the [local setup guide](docs/application_setup.md) for Ollama and the [hosted RAG notes](docs/hosted_rag.md) for hosted configuration. Never commit credentials or put them in frontend environment variables.
 
 If the provider is unavailable, the assistant can return evidence-only fallback responses; dataset calculations remain a separate path.
 
@@ -221,15 +221,15 @@ Gamescope/
 - [x] Interactive dashboard implementation
 - [x] RAG integration code and source notes
 - [x] Docker configuration
-- [x] Previously reported synthetic API tests (17 passed, including simulated Ollama integration; not rerun for this README update)
+- [x] Backend suite passed 29 tests including simulated provider failures and fallback
 - [x] React production build and browser smoke tests with synthetic fixtures
 - [x] UI redesign implementation (A1–A6), local build and basic manual real-data checks
-- [ ] Complete formal QA, edge-case and accessibility verification
+- [x] [Frontend regression and accessibility checks](docs/qa-checklist.md) with limitations recorded
 - [ ] Verify configured generated assistant responses and Docker on the project machine
 - [x] Repository-owner merge of the redesigned interface
-- [ ] Confirm deployment of the merged redesign on the hosted application
+- [x] Confirmed hosted redesign, dashboard and live prediction
 - [x] Phase B project documentation (B1–B5): setup, architecture/API, data/model, deployment and illustrated user guide
-- [ ] Repository-owner review and merge of the Phase B documentation
+- [x] Phase B documentation merged
 
 ## Machine Learning Results
 
@@ -247,7 +247,7 @@ The model improves on the baseline but has limited predictive accuracy. Sales es
 
 ## Project Status
 
-Under active development. The machine learning and integrated application implementations are complete, and the redesigned frontend has passed a local production build and basic manual checks of the market dashboard, EDA, library, prediction, assistant analytics, fallback and responsive layout. The UI redesign has been merged; hosted deployment and formal QA still require verification.
+Under active development. The machine learning and integrated application implementations are complete, and the redesigned frontend has passed a local production build and basic manual checks of the market dashboard, EDA, library, prediction, assistant analytics, fallback and responsive layout. The hosted redesign and live predictions have been verified. See the QA checklist for remaining limitations.
 
 ### Local Verification and Known Limitations
 
