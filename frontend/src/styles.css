@@ -1063,3 +1063,195 @@ select,input:not([type=checkbox]){font-weight:400}
 @media(max-width:900px) {
   .metric-purple .metric-art::before { transform: scale(.8); transform-origin: top right; right: 9px; }
 }
+
+/* A5 — extend the approved workspace styling to library, model and EDA pages. */
+.main .workspace-heading {
+  padding: 14px 18px;
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(110deg, #f8fbff 30%, #e7f1fc);
+  align-items: flex-start;
+}
+.main .workspace-heading p { color: #26374c; }
+.page-games .content, .page-predict .content, .page-insights .content { gap: 14px; }
+.page-games .panel-heading, .page-predict .panel-heading { margin-bottom: 14px; }
+
+/* Search and comparison controls remain independent of the shared market filters. */
+.library-panel .table-toolbar {
+  padding: 12px;
+  border: 1px solid #dbe5ef;
+  border-radius: 8px;
+  background: #f2f7fc;
+  align-items: center;
+  gap: 10px;
+}
+.library-panel .search-form { max-width: 560px; }
+.library-panel .search-form > svg { color: #165caa; flex: none; }
+.library-panel .search-form input { min-width: 0; }
+.library-panel .search-form .primary { min-height: 39px; }
+.library-panel .rows {
+  padding: 4px 0;
+  color: #10243d;
+  font-size: 13px;
+  font-weight: 700;
+}
+.library-panel .rows select { min-height: 36px; padding: 7px 8px; }
+.compare-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.compare-selection {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #14599a;
+  background: #ddecfc;
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-weight: 700;
+}
+.library-panel .table-wrap {
+  border: 1px solid #d7e2ed;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+.main .library-panel .games-table { min-width: 1000px; font-size: 13px; }
+.main .library-panel .games-table thead th {
+  background: #e2edf9;
+  color: #10243d;
+  padding: 13px 10px;
+  border-bottom: 1px solid #b6c9dc;
+}
+.main .library-panel .sort-button { color: #10243d; font-weight: 700; }
+.main .library-panel th[aria-sort="ascending"] .sort-button,
+.main .library-panel th[aria-sort="descending"] .sort-button { color: #0861b8; }
+.main .library-panel tbody tr:nth-child(even) { background: #f6f9fc; }
+.main .library-panel tbody tr:hover { background: #eaf3ff; }
+.main .library-panel tbody tr.selected-row { background: #d9edff; }
+.library-panel .compare-column { font-size: 11px; }
+.library-panel tbody td:first-child { text-align: center; }
+.library-panel .pagination { font-size: 13px; color: #26374c; }
+.library-panel .pagination .secondary {
+  border-radius: 6px;
+  background: #e7f1fc;
+  border-color: #b9cfe4;
+  color: #14599a;
+}
+.comparison-panel .compare-card {
+  padding: 15px;
+  background: #f8fbff;
+  border: 1px solid #cdddec;
+  border-top: 4px solid #1670e8;
+}
+.comparison-panel .compare-card:nth-child(even) { border-top-color: #08b3b5; }
+.comparison-panel .comparison-title h3 { font-size: 17px; line-height: 1.3; }
+.comparison-panel .compare-value { font-size: 30px; color: #14599a; }
+.comparison-panel .compare-region { padding: 8px 0; color: #26374c; }
+.comparison-panel .compare-region strong { color: #10243d; }
+
+/* A clear input-to-estimate workflow with visible model limitations. */
+.prediction-layout { align-items: stretch; }
+.prediction-input-panel .prediction-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.prediction-input-panel .prediction-form label { gap: 7px; color: #10243d; }
+.prediction-input-panel .prediction-form label:nth-child(3) { grid-column: 1 / -1; }
+.prediction-input-panel .prediction-form input {
+  min-height: 44px;
+  background: #fbfdff;
+  border: 1px solid #c5d4e3;
+}
+.prediction-actions { grid-column: 1/-1; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.prediction-actions .primary { background: linear-gradient(105deg, #0876e6, #1559b4); padding: 12px; }
+.prediction-actions .secondary { background: #eef5fc; color: #14599a; }
+.prediction-input-panel .notice.error { margin-top: 12px; }
+.prediction-output-panel .estimate-empty {
+  min-height: 270px;
+  border-radius: 8px;
+  border: 1px dashed #b7cce3;
+  background: linear-gradient(150deg,#f9fcff,#e8f3ff);
+  gap: 11px;
+  padding: 22px;
+}
+.estimate-empty-icon {
+  width: 70px;
+  height: 70px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: #dcecff;
+  color: #1463c7;
+}
+.main .estimate-empty h3 { font-size: 19px; color: #10243d; }
+.main .estimate-empty p { font-size: 14px; text-align: center; }
+.estimate-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 10px;
+  background: linear-gradient(125deg,#e1efff,#f2f8ff);
+  border: 1px solid #bfd6ee;
+}
+.estimate-hero .estimate-label { color: #14599a; font-size: 14px; font-weight: 700; text-transform: uppercase; }
+.estimate-hero > strong {
+  color: #10243d;
+  font-family: var(--font-family);
+  font-size: clamp(35px,5vw,60px);
+  font-weight: 850;
+  letter-spacing: -1.8px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.estimate-hero > strong small { font-size: 23px; color: #14599a; }
+.estimate-hero p { color: #26374c; }
+.prediction-output-panel .warning { padding: 9px 11px; border: 1px solid #f1d3a3; border-radius: 6px; background: #fff8e9; }
+.performance-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+.performance-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #f5f9fe;
+  border: 1px solid #d0dfed;
+  border-radius: 8px;
+  padding: 14px 12px;
+}
+.performance-metrics span { color: #526477; font-weight: 700; font-size: 12px; }
+.performance-metrics strong { color: #10243d; font-family: var(--font-family); font-size: clamp(19px,2.2vw,28px); font-weight: 800; overflow-wrap: anywhere; }
+.model-limitation { margin-top: 14px; border-left: 4px solid #eda53f; background: #fffdf7; }
+.model-limitation > strong { color: #81511b; }
+
+/* EDA and diagnostic charts use the same blue panel titles and data hierarchy. */
+.page-insights .section-intro {
+  border-left: 4px solid #38a9e8;
+  background: #e9f2fb;
+  border-radius: 0 8px 8px 0;
+  padding: 12px 15px;
+}
+.page-insights .section-intro h2 { color: #10243d; }
+.page-insights .section-intro p { margin-top: 4px; }
+.page-insights .breakdown { padding: 6px 0; }
+.page-insights .track { height: 14px; background: #e6eef7; }
+.page-insights .track > div { background: linear-gradient(90deg,#1670e8,#38a9e8); }
+.page-insights .breakdown > div > strong { color: #10243d; }
+.page-insights .explain { color: #26374c; }
+@media(max-width:900px) {
+  .main .workspace-heading { padding: 10px 12px; }
+  .page-games .content, .page-predict .content, .page-insights .content { gap: 10px; }
+  .library-panel .table-toolbar { align-items: stretch; flex-direction: column; padding: 8px; }
+  .library-panel .search-form { max-width: none; }
+  .library-panel .rows { justify-content: space-between; }
+  .compare-toolbar { justify-content: space-between; }
+  .prediction-input-panel .prediction-form { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .prediction-input-panel .prediction-form label { font-size: 13px; }
+  .prediction-input-panel .prediction-form input { min-height: 41px; font-size: 13px; }
+  .prediction-output-panel .estimate-empty { min-height: 205px; }
+  .estimate-hero { padding: 15px; }
+  .performance-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+  .performance-metrics > div { padding: 10px; }
+}
+@media(max-width:510px) {
+  .prediction-input-panel .prediction-form { grid-template-columns: 1fr; }
+  .main .library-panel .search-form input { font-size: 12px; padding: 8px; }
+  .library-panel .search-form .primary { padding: 8px 10px; }
+  .comparison-panel .compare-grid { grid-template-columns: 1fr; }
+}

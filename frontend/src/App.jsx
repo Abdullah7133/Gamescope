@@ -134,9 +134,12 @@ function FilterBar({ filters, setFilters, options, validRange }) {
 
 function Heading({title, description, action}) {
   const isOverview = title.toLowerCase() === 'market overview'
-  return <div className={`heading ${isOverview ? 'overview-hero' : ''}`}>
+  const pageLabel = nav.find(n=>n[1].toLowerCase()===title.toLowerCase())?.[1] || title
+  const splitAt = pageLabel.lastIndexOf(' ')
+  const accentTitle = ['Game Library','Sales Prediction','EDA Insights'].includes(pageLabel)
+  return <div className={`heading ${isOverview ? 'overview-hero' : accentTitle ? 'workspace-heading' : ''}`}>
     {isOverview && <div className="hero-art" aria-hidden="true"/>}
-    <div className="heading-copy"><span className="page-kicker">{String(nav.findIndex(n=>n[1].toLowerCase()===title.toLowerCase())+1).padStart(2,'0')} / MARKET INTELLIGENCE</span><h1>{isOverview ? <>Market <span className="heading-accent">Overview.</span></> : title}</h1><p>{description}</p>{isOverview && action}</div>{!isOverview && action}
+    <div className="heading-copy"><span className="page-kicker">{String(nav.findIndex(n=>n[1].toLowerCase()===title.toLowerCase())+1).padStart(2,'0')} / MARKET INTELLIGENCE</span><h1>{isOverview ? <>Market <span className="heading-accent">Overview.</span></> : accentTitle ? <>{pageLabel.slice(0,splitAt)} <span className="heading-accent">{pageLabel.slice(splitAt+1)}.</span></> : title}</h1><p>{description}</p>{isOverview && action}</div>{!isOverview && action}
   </div>
 }
 function Panel({title, note, children, className='', Icon, compactHeader=false}) {
@@ -219,7 +222,7 @@ function Diagnostics() {
     <RequestState state={state}>{d=>{
       const limit = Math.max(1,...d.points.map(p=>Math.max(p.actual,p.estimate)))
       return <div className="grid-two">
-        <Panel title="Actual vs. predicted sales" note="Actual sales on the horizontal axis and estimates on the vertical axis, in millions. Points below the diagonal are underestimates.">
+        <Panel title="Actual vs. predicted sales" Icon={TrendingUp} note="Actual sales on the horizontal axis and estimates on the vertical axis, in millions. Points below the diagonal are underestimates.">
           <div className="chart"><ResponsiveContainer><ScatterChart margin={{top:8,right:20}}>
             <CartesianGrid stroke="var(--line)"/>
             <XAxis type="number" dataKey="actual" name="Actual" unit="M" domain={[0,limit]} tick={axis}/>
@@ -229,13 +232,13 @@ function Diagnostics() {
             <Scatter data={d.points} fill="var(--chart-sky)" fillOpacity={.5} isAnimationActive={false}/>
           </ScatterChart></ResponsiveContainer></div>
         </Panel>
-        <Panel title="Prediction errors" note="Actual minus predicted sales in millions. Negative values mean the model overestimated sales. Counts show releases per range.">
+        <Panel title="Prediction errors" Icon={Activity} note="Actual minus predicted sales in millions. Negative values mean the model overestimated sales. Counts show releases per range.">
           <Breakdown rows={d.errors}/>
         </Panel>
-        <Panel title="Which inputs did the forest use?" note="Share of total impurity reduction, grouped across one-hot columns. High-cardinality inputs can rank higher. Importance does not establish causation.">
+        <Panel title="Which inputs did the forest use?" Icon={Layers} note="Share of total impurity reduction, grouped across one-hot columns. High-cardinality inputs can rank higher. Importance does not establish causation.">
           {d.importance.length ? <Breakdown rows={d.importance} field="value" unit="%" label="Importance"/> : <p>Grouped importance unavailable for this encoder.</p>}
         </Panel>
-        <Panel title="Average absolute error" note={`Lower is better across ${number(d.count)} test releases. The baseline predicts the training median for every release.`}>
+        <Panel title="Average absolute error" Icon={BarChart3} note={`Lower is better across ${number(d.count)} test releases. The baseline predicts the training median for every release.`}>
           <Breakdown rows={[{name:'Median',value:d.baseline},{name:'Forest',value:d.mae}]} field="value" unit="M" label="MAE"/>
           <p className="explain">The forest missed actual sales by about {number(Math.round(d.mae*1e6))} copies per release on average. A single game's error can be much larger.</p>
         </Panel>
@@ -248,22 +251,22 @@ function Insights({query}) {
   return <><Heading title="EDA insights" description="Explore the spread of sales, review coverage and model performance."/>
     <RequestState state={state}>{d=>!d.count ? <ChartEmpty/> : <>
       <div className="grid-two">
-        <Panel title="Sales distribution" note={`Release counts by global sales in millions · ${number(d.count)} records. Each range excludes its upper bound.`}>
+        <Panel title="Sales distribution" Icon={BarChart3} note={`Release counts by global sales in millions · ${number(d.count)} records. Each range excludes its upper bound.`}>
           <Breakdown rows={d.distribution}/>
         </Panel>
-        <Panel title="How typical is the average?" note="Global sales per release, in millions of copies">
+        <Panel title="How typical is the average?" Icon={Activity} note="Global sales per release, in millions of copies">
           <Breakdown rows={[{name:'Median',value:d.median},{name:'Mean',value:d.mean}]} field="value" unit="M" label="Global sales"/>
           <p className="explain">{d.mean>d.median ? 'Higher-selling releases pull the mean above the median. Use the median to describe a typical release.' : 'The median splits the ordered releases in half. The mean includes the full size of every sale.'}</p>
           <p className="explain"><strong>{number(d.outliers)} high outliers</strong> above {d.fence.toFixed(3)}M. This threshold is the upper quartile plus 1.5 times the interquartile range. These releases remain in the totals.</p>
         </Panel>
-        {d.scores.map(s=><Panel key={s.label} title={s.label+' · review scores and sales'} note={`${number(s.rated)} of ${number(d.count)} releases rated. Median sales by score band, with the upper endpoint included only in the last band.`}>
+        {d.scores.map(s=><Panel key={s.label} Icon={BarChart3} title={s.label+' · review scores and sales'} note={`${number(s.rated)} of ${number(d.count)} releases rated. Median sales by score band, with the upper endpoint included only in the last band.`}>
           {s.rated ? <Breakdown rows={s.bands} field="median" unit="M" label="Median global sales"/> : <p>No scores available for this selection.</p>}
           <p className="explain">{s.correlation==null ? 'Correlation needs at least three rated releases with variation in both measures.' : `Pearson r = ${s.correlation}. This measures linear association with sales among rated releases. Missing reviews can bias the result, and correlation cannot establish cause.`}</p>
         </Panel>)}
       </div>
     </>}</RequestState>
     <Diagnostics/>
-    <Panel title="Data and methodology" note="One record represents a title on a platform. Sales reflect the 2016 snapshot, so newer games had less time to accumulate sales.">
+    <Panel title="Data and methodology" Icon={Database} note="One record represents a title on a platform. Sales reflect the 2016 snapshot, so newer games had less time to accumulate sales.">
       <p className="explain">Unavailable scores stay missing. The model uses platform, genre, publisher and release year. It excludes reviews and regional sales because those can reveal information unavailable before launch. The forest trained on log-transformed sales through 2013. Estimates are converted back to copies.</p>
       <div className="method-links"><a href="https://www.kaggle.com/datasets/rush4ratio/video-game-sales-with-ratings">Dataset</a>
         <a href="https://github.com/Abdullah7133/Gamescope/blob/main/docs/data_cleaning.md">Cleaning report</a>
@@ -284,10 +287,10 @@ function GameLibrary({query}) {
   const rowKey = g=>JSON.stringify(g)
   const toggle = g => setSelected(old=>old.some(x=>rowKey(x)===rowKey(g))?old.filter(x=>rowKey(x)!==rowKey(g)):old.length<2?[...old,g]:[old[1],g])
   return <><Heading title="Game library" description="Search, sort and compare individual historical release records."/>
-  <section className="panel"><div className="table-toolbar"><form className="search-form" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(searchValue)}}><Search size={18}/><input aria-label="Search games or publishers" placeholder="Search games or publishers" value={searchValue} onChange={e=>setSearchValue(e.target.value)}/><button className="primary" type="submit">Search</button>{search&&<button className="icon-btn" type="button" aria-label="Clear search" onClick={()=>{setSearch('');setSearchValue('');setPage(1)}}><X size={17}/></button>}</form><label className="rows">Rows per page<select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}>{[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label><span className="muted"><GitCompareArrows size={16}/> Select up to two releases</span></div>
-    <RequestState state={state}>{data=><><div className="table-wrap"><table className="games-table"><thead><tr><th aria-label="Compare"/>{tableCols.map(([key,label])=><th key={key}><button onClick={()=>sortBy(key)} className="sort-button">{label}{sort===key&&(order==='desc'?<ArrowDown size={13}/>:<ArrowUp size={13}/>)}</button></th>)}</tr></thead><tbody>{data.items.map((g,i)=><tr key={`${rowKey(g)}-${i}`}><td><input type="checkbox" aria-label={`Compare ${g.Name || 'Unnamed game'} ${g.Platform}`} checked={selected.some(x=>rowKey(x)===rowKey(g))} onChange={()=>toggle(g)}/></td>{tableCols.map(([key])=><td key={key} className={key.includes('Sales')?'num':''}>{key.includes('Sales')?millions(g[key]):g[key]??'—'}</td>)}</tr>)}</tbody></table>{!data.items.length&&<div className="empty-chart">No matching releases. Try other filters.</div>}</div><div className="pagination"><span>{data.total ? `${(data.page-1)*data.page_size+1}–${Math.min(data.page*data.page_size,data.total)} of ${number(data.total)}` : '0 records'}</span><div><button aria-label="Previous page" className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button><span>Page {page} of {Math.max(1,Math.ceil(data.total/size))}</span><button aria-label="Next page" className="secondary" disabled={page*size>=data.total} onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button></div></div></>}</RequestState>
-  </section>
-  {selected.length>0&&<Panel title="Release comparison" note="Compare reported global and regional sales"><div className="compare-grid">{selected.map(g=><div className="compare-card" key={rowKey(g)}><div className="comparison-title"><h3>{g.Name??'Unnamed game'}</h3><button className="icon-btn" aria-label="Remove from comparison" onClick={()=>toggle(g)}><X size={16}/></button></div><p>{g.Platform} · {g.Genre} · {g.Year_of_Release??'Unknown year'}</p><strong className="compare-value">{millions(g.Global_Sales)}</strong>{[['NA_Sales','North America'],['EU_Sales','Europe'],['JP_Sales','Japan'],['Other_Sales','Other']].map(([k,l])=><div key={k} className="compare-region"><span>{l}</span><strong>{millions(g[k])}</strong></div>)}</div>)}</div></Panel>}
+  <Panel title="Game releases" Icon={Gamepad2} className="library-panel"><div className="table-toolbar"><form className="search-form" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(searchValue)}}><Search size={18}/><input aria-label="Search games or publishers" placeholder="Search games or publishers" value={searchValue} onChange={e=>setSearchValue(e.target.value)}/><button className="primary" type="submit">Search</button>{search&&<button className="icon-btn" type="button" aria-label="Clear search" onClick={()=>{setSearch('');setSearchValue('');setPage(1)}}><X size={17}/></button>}</form><label className="rows">Rows per page<select value={size} onChange={e=>{setSize(Number(e.target.value));setPage(1)}}>{[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label><div className="compare-toolbar"><span className="compare-selection"><GitCompareArrows size={16}/> {selected.length}/2 selected</span>{selected.length>0&&<button type="button" className="text-button" onClick={()=>setSelected([])}>Clear selection</button>}</div></div>
+    <RequestState state={state}>{data=><><div className="table-wrap"><table className="games-table"><thead><tr><th className="compare-column">Compare</th>{tableCols.map(([key,label])=><th key={key} aria-sort={sort===key?(order==='desc'?'descending':'ascending'):'none'}><button onClick={()=>sortBy(key)} className="sort-button">{label}{sort===key&&(order==='desc'?<ArrowDown size={13}/>:<ArrowUp size={13}/>)}</button></th>)}</tr></thead><tbody>{data.items.map((g,i)=><tr key={`${rowKey(g)}-${i}`} className={selected.some(x=>rowKey(x)===rowKey(g))?'selected-row':undefined}><td><input type="checkbox" aria-label={`Compare ${g.Name || 'Unnamed game'} ${g.Platform}`} checked={selected.some(x=>rowKey(x)===rowKey(g))} onChange={()=>toggle(g)}/></td>{tableCols.map(([key])=><td key={key} className={key.includes('Sales')?'num':''}>{key.includes('Sales')?millions(g[key]):g[key]??'—'}</td>)}</tr>)}</tbody></table>{!data.items.length&&<div className="empty-chart">No matching releases. Try other filters.</div>}</div><div className="pagination"><span>{data.total ? `${(data.page-1)*data.page_size+1}–${Math.min(data.page*data.page_size,data.total)} of ${number(data.total)}` : '0 records'}</span><div><button aria-label="Previous page" className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button><span>Page {page} of {Math.max(1,Math.ceil(data.total/size))}</span><button aria-label="Next page" className="secondary" disabled={page*size>=data.total} onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button></div></div></>}</RequestState>
+  </Panel>
+  {selected.length>0&&<Panel title="Release comparison" Icon={GitCompareArrows} className="comparison-panel" note="Compare reported global and regional sales"><div className="compare-grid">{selected.map(g=><div className="compare-card" key={rowKey(g)}><div className="comparison-title"><h3>{g.Name??'Unnamed game'}</h3><button className="icon-btn" aria-label="Remove from comparison" onClick={()=>toggle(g)}><X size={16}/></button></div><p>{g.Platform} · {g.Genre} · {g.Year_of_Release??'Unknown year'}</p><strong className="compare-value">{millions(g.Global_Sales)}</strong>{[['NA_Sales','North America'],['EU_Sales','Europe'],['JP_Sales','Japan'],['Other_Sales','Other']].map(([k,l])=><div key={k} className="compare-region"><span>{l}</span><strong>{millions(g[k])}</strong></div>)}</div>)}</div></Panel>}
   </>
 }
 
@@ -313,7 +316,31 @@ function Prediction() {
   const [result,setResult] = useState(null),[pending,setPending] = useState(false),[error,setError] = useState('')
   const submit=async e=>{e.preventDefault();setPending(true);setResult(null);setError('');try{setResult(await api('/api/predict',{body:{...form,year:Number(form.year)}}))}catch(e){setError(e.message)}finally{setPending(false)}}
   const field=(key,label,list)=> <label>{label}<input aria-label={label} required maxLength={key==='publisher'?200:120} list={`${key}-options`} placeholder={`Choose or enter ${label.toLowerCase()}`} value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/><datalist id={`${key}-options`}>{list.map(x=><option key={x} value={x}/>)}</datalist></label>
-  return <><Heading title="Sales prediction" description="Estimate global units using your trained historical Random Forest model."/><RequestState state={state}>{o=><div className="prediction-layout"><Panel title="Game attributes" note="Select a known category or enter an unseen value."><form onChange={()=>{setResult(null);setError('')}} className="prediction-form" onSubmit={submit}>{field('platform','Platform',o.platforms)}{field('genre','Genre',o.genres)}{field('publisher','Publisher',o.publishers)}<label>Release year<input type="number" min="1980" max="2100" required value={form.year} onChange={e=>setForm(f=>({...f,year:e.target.value}))}/></label><button className="primary wide" disabled={pending}>{pending?'Estimating…':'Estimate sales'} <TrendingUp size={18}/></button><button type="button" className="secondary" disabled={pending} onClick={()=>{setForm({platform:'',genre:'',publisher:'',year:'2015'});setResult(null);setError('')}}>Reset prediction</button></form>{error&&<div className="notice error" role="alert">{error}</div>}</Panel><Panel title="Model estimate" note="The API uses the exact locally exported model and preprocessor.">{result?<div className="prediction-result"><span className="estimate-label">Estimated global copies</span><strong>{result.estimated_sales_millions.toFixed(3)}<small> M</small></strong><p>Approximately {number(result.estimated_copies)} copies</p><div className="notice subtle">{result.limitation}</div>{result.warnings.map(w=><p className="warning" key={w}>{w}</p>)}</div>:<div className="estimate-empty"><TrendingUp size={34}/><p>Enter game attributes to see an estimate.</p></div>}</Panel></div>}</RequestState><div className="notice subtle"><strong>Held-out performance · 2014–2015</strong><p>Mean absolute error was 0.4492 million copies, compared with 0.4630 million for the median baseline. RMSE was 1.0635 million and R² was 0.1696. Source: notebook 04.</p><strong>Important limitation</strong><p>The model was trained through 2013 and tested on 2014–2015 releases. The available features do not capture marketing, franchise strength, budget or modern market shifts. The result is an approximate historical-data-based estimate, not a guaranteed forecast.</p></div></>
+  return <><Heading title="Sales prediction" description="Estimate global units using your trained historical Random Forest model."/>
+    <RequestState state={state}>{o=><div className="prediction-layout">
+      <Panel title="Game attributes" Icon={Gamepad2} className="prediction-input-panel" note="Select a known category or enter an unseen value.">
+        <form onChange={()=>{setResult(null);setError('')}} className="prediction-form" onSubmit={submit}>
+          {field('platform','Platform',o.platforms)}
+          {field('genre','Genre',o.genres)}
+          {field('publisher','Publisher',o.publishers)}
+          <label>Release year<input type="number" min="1980" max="2100" required value={form.year} onChange={e=>setForm(f=>({...f,year:e.target.value}))}/></label>
+          <div className="prediction-actions"><button className="primary wide" disabled={pending}>{pending?'Estimating…':'Estimate sales'} <TrendingUp size={18}/></button><button type="button" className="secondary" disabled={pending} onClick={()=>{setForm({platform:'',genre:'',publisher:'',year:'2015'});setResult(null);setError('')}}><RotateCcw size={15}/>Reset prediction</button></div>
+        </form>{error&&<div className="notice error" role="alert">{error}</div>}
+      </Panel>
+      <Panel title="Model estimate" Icon={TrendingUp} className="prediction-output-panel" note="The API uses the exact locally exported model and preprocessor.">
+        {result?<div className="prediction-result" aria-live="polite"><div className="estimate-hero"><span className="estimate-label">Estimated global copies</span><strong>{result.estimated_sales_millions.toFixed(3)}<small> M</small></strong><p>Approximately {number(result.estimated_copies)} copies</p></div><div className="notice subtle">{result.limitation}</div>{result.warnings.map(w=><p className="warning" key={w}>{w}</p>)}</div>:<div className="estimate-empty" role="status"><div className="estimate-empty-icon"><TrendingUp size={38}/></div><h3>{pending?'Calculating estimate…':'Ready for prediction'}</h3><p>{pending?'Please wait for the model response.':'Enter game attributes to see an estimate.'}</p></div>}
+      </Panel>
+    </div>}</RequestState>
+    <Panel title="Held-out model performance" Icon={BarChart3} className="performance-panel" note="2014–2015 test releases · Source: notebook 04.">
+      <div className="performance-metrics">
+        <div><span>Mean absolute error</span><strong>0.4492 M</strong></div>
+        <div><span>Median baseline MAE</span><strong>0.4630 M</strong></div>
+        <div><span>RMSE</span><strong>1.0635 M</strong></div>
+        <div><span>R²</span><strong>0.1696</strong></div>
+      </div>
+      <div className="notice subtle model-limitation"><strong>Important limitation</strong><p>The model was trained through 2013 and tested on 2014–2015 releases. The available features do not capture marketing, franchise strength, budget or modern market shifts. The result is an approximate historical-data-based estimate, not a guaranteed forecast.</p></div>
+    </Panel>
+  </>
 }
 
 function Assistant({filters}) {
