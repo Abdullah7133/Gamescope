@@ -9,7 +9,7 @@ from backend.app.main import create_app
 from backend.rag import assistant, gemini
 
 
-@patch.dict(os.environ, {'GEMINI_API_KEY':'test-only','GEMINI_CHAT_MODEL':'gemini-3.1-flash-lite'})
+@patch.dict(os.environ, {'GAMESCOPE_RAG_RETRIEVAL':'semantic','GAMESCOPE_RAG_BACKUP':'','GEMINI_API_KEY':'test-only','GEMINI_CHAT_MODEL':'gemini-3.1-flash-lite'})
 class HostedTests(TestCase):
     def setUp(self):
         assistant._vector_store.cache_clear()
@@ -67,3 +67,50 @@ class HostedTests(TestCase):
             result=self.ask()
             self.assertEqual(result['mode'],'evidence_only')
             self.assertTrue(result['sources'])
+
+    def test_embedding_failure_still_calls_gemini(self):
+        def respond(url, **kwargs):
+            if 'batchEmbedContents' in url:
+                return httpx.Response(404, request=httpx.Request('POST',url))
+            return self.fake(url, **kwargs)
+        with patch.object(gemini.httpx, 'post', side_effect=respond):
+            result = self.ask()
+            self.assertEqual(result['provider'], 'gemini')
+            self.assertTrue(result['sources'])
+
+    @patch.dict(os.environ, {'GAMESCOPE_RAG_BACKUP':'grok', 'XAI_API_KEY':'other-key',
+                             'XAI_CHAT_MODEL':'test-model','GAMESCOPE_RAG_RETRIEVAL':'local'})
+    def test_opt_in_grok(self):
+        def respond(url, headers, json, **kwargs):
+            self.calls.append(url)
+            if url.startswith(gemini.BASE):
+                self.assertEqual(headers, {'x-goog-api-key':'test-only'})
+                return httpx.Response(429, request=httpx.Request('POST',url))
+            self.assertEqual(url, 'https://api.x.ai/v1/chat/completions')
+            self.assertEqual(headers, {'Authorization':'Bearer other-key'})
+            self.assertIn('[1]', json['messages'][1]['content'])
+            data = {'choices':[{'finish_reason':'stop','message':{'content':self.answer}}]}
+            return httpx.Response(200, json=data, request=httpx.Request('POST',url))
+        with patch.object(gemini.httpx, 'post', side_effect=respond):
+            result = self.ask()
+            self.assertEqual(result['provider'], 'grok')
+            self.assertEqual(len(self.calls), 2)
+            self.assertNotIn('other-key', str(result))
+            self.answer = 'No valid source [999].'
+            self.assertEqual(self.ask()['mode'], 'evidence_only')
+            self.assertEqual(len(gemini._recent), 2)
+
+    @patch.dict(os.environ, {'GAMESCOPE_RAG_BACKUP':'grok','GAMESCOPE_RAG_RETRIEVAL':'local'})
+    def test_no_backup_after_block(self):
+        response = httpx.Response(200, json={'promptFeedback':{'blockReason':'SAFETY'}},
+                                  request=httpx.Request('POST',gemini.BASE))
+        with patch.object(gemini.httpx,'post',return_value=response), patch('backend.rag.grok.complete') as backup:
+            self.assertEqual(self.ask()['mode'],'evidence_only')
+            backup.assert_not_called()
+
+    @patch.dict(os.environ, {'GAMESCOPE_RAG_RETRIEVAL':'local','GAMESCOPE_RAG_BACKUP':''})
+    def test_local_retrieval_grouped_citations(self):
+        self.answer = 'Sales have limitations [1, 2].'
+        with patch.object(gemini.httpx,'post',side_effect=self.fake):
+            self.assertEqual(self.ask()['answer'],'Sales have limitations [1] [2].')
+            self.assertEqual(len(self.calls),1)

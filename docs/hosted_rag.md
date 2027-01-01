@@ -19,4 +19,23 @@ The hosted provider receives document text for indexing, general questions, and 
 
 ## Diagnosis
 
-The first general question builds the index. Restarts clear it. If generation fails, inspect Railway logs for the RAG fallback line. A 403 can indicate an access restriction, 404 a model name issue, and 429 a quota limit. Missing keys, invalid citations or unsupported figures also trigger fallback. A valid citation number alone cannot establish accuracy. If necessary set GAMESCOPE_RAG_ENABLED=false and redeploy to restore evidence-only mode. Existing dashboard routes remain independent of Gemini.
+With semantic Gemini retrieval, the first general question builds the index. Restarts clear it. If generation fails, inspect Railway logs for the RAG stage and status. A 403 can indicate an access restriction, 404 a model name issue, and 429 a quota limit. Missing keys, invalid citations or unsupported figures also trigger fallback. A valid citation number alone cannot establish accuracy. If necessary set GAMESCOPE_RAG_ENABLED=false and redeploy to restore evidence-only mode. Existing dashboard routes remain independent of Gemini.
+
+## Resilient generation and optional Grok
+
+Keep GAMESCOPE_RAG_PROVIDER=gemini and GAMESCOPE_RAG_ENABLED=true on Railway.
+GEMINI_CHAT_MODEL defaults to gemini-3.1-flash-lite. Use an available text model for your project.
+If embedding requests fail, the backend searches local passages by keyword and still asks Gemini for a cited answer.
+To skip remote embedding calls entirely, set GAMESCOPE_RAG_RETRIEVAL=local.
+The default semantic mode uses FAISS. Local keyword search has lower recall for synonyms.
+
+To opt into a second provider, set XAI_API_KEY and XAI_CHAT_MODEL to an authorized xAI key and an available chat model ID on the backend. Set GAMESCOPE_RAG_BACKUP=grok only if you accept xAI processing and possible usage charges.
+Leave the backup blank to disable. To run only Grok with local retrieval, set GAMESCOPE_RAG_PROVIDER=grok.
+Restart after changes. Grok receives the question and selected excerpts when used. Both providers share the same demo limiter.
+A Gemini safety block ends generation. Invalid citations and unsupported figures are rejected for both providers.
+
+For a test, ask “Explain how the Random Forest predicts sales.” Expect mode rag with a provider and numbered references.
+A numerical question uses analytics and does not verify API credentials.
+In Railway logs, check stage=retrieval separately from stage=generation. Check_Gemini_configuration means a missing key or malformed model name.
+A generation 429 means to check quota and wait. For 401/403 check key permissions, for 404 verify model availability.
+Do not paste secrets or raw provider responses into issues. The API never needs the dataset in the chat prompt.
