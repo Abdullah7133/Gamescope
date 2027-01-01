@@ -2,6 +2,8 @@
 
 **Video Game Market Intelligence**
 
+**Project status — Complete** · [Live dashboard](https://gamescope-seven.vercel.app/) · [Docker quickstart](docs/local-quickstart.md)
+
 An interactive video game market analytics platform for exploring historical sales, comparing genres and platforms, identifying leading publishers, and estimating global sales from a game's attributes.
 
 GameScope brings exploratory data analysis, historical sales prediction and a source-aware research assistant into a responsive, gaming-inspired workspace. Sales are expressed in millions of copies, not monetary revenue.
@@ -227,7 +229,7 @@ Gamescope/
 | [UI redesign](docs/ui-redesign.md) | Design rationale and before/after evidence |
 | [Frontend QA checklist](docs/qa-checklist.md) | Responsiveness, accessibility, functional regression tests, build results and known limitations |
 
-## Development Roadmap
+## Completed milestones
 
 - [x] Repository initialization
 - [x] Project directory structure
@@ -243,6 +245,10 @@ Gamescope/
 - [x] Interactive dashboard implementation
 - [x] RAG integration code and source notes
 - [x] Docker configuration
+- [x] [Windows quickstart](docs/local-quickstart.md) with automatic data preparation, training and restart checks
+- [x] Optional local Ollama container with automatic model downloads and cache reuse
+- [x] Verified live Gemini answers with source citations
+- [x] Implemented optional Grok backup and tested simulated provider failures
 - [x] Backend suite passed 29 tests including simulated provider failures and fallback
 - [x] React production build and browser smoke tests with synthetic fixtures
 - [x] UI redesign implementation (A1–A6), local build and basic manual real-data checks
@@ -270,15 +276,15 @@ The model improves on the baseline but has limited predictive accuracy. Sales es
 
 ## Project Status and Verification
 
-GameScope's integrated application is implemented. Phases A, B and C have been reviewed and merged into `main`. The project remains maintainable through the existing documentation, issue tracking and normal review workflow.
+All planned semester project features are complete and merged into `main`. The dashboard runs on Vercel and the API runs on Railway.
 
 ### Partner contribution milestones
 
 | Phase | Scope | Status |
 |---|---|---|
-| A (A1–A6) | UI design audit, responsive redesign and visual evidence | Merged |
-| B (B1–B5) | Setup, architecture, API, ML methodology, deployment and illustrated user guide | Merged |
-| C (C1–C3) | Responsive verification, accessibility, interface feedback and regression testing | Merged |
+| A (A1–A6) | UI design audit, responsive redesign and visual evidence | Complete and merged |
+| B (B1–B5) | Setup, architecture, API, ML methodology, deployment and illustrated user guide | Complete and merged |
+| C (C1–C3) | Responsive verification, accessibility, interface feedback and regression testing | Complete and merged |
 
 ### Quality assurance
 
@@ -288,14 +294,16 @@ GameScope's integrated application is implemented. Phases A, B and C have been r
 | Core application workflows | All five pages checked manually, with limitations recorded |
 | Frontend production build (Phase C) | Passed — Vite 6.4.6, 1,994 modules, 6.95 seconds |
 | Existing backend tests (Phase C) | 25/25 passed |
-| Backend tests after provider updates | 29 tests passed, as reported in the latest repository documentation |
+| Backend tests after provider updates | 29/29 passed |
+| Standard Windows Docker startup and restart | Passed on the maintainer’s machine |
+| Local AI setup | 3/3 simulated checks passed for first launch, cache reuse, download recovery and timeout handling |
 | Frontend lint/test scripts | No separate scripts available at the Phase C checkpoint |
 
 For the detailed point-in-time test results, evidence and unresolved items, see the [Phase C QA checklist](docs/qa-checklist.md) and [UI redesign verification record](docs/ui-redesign.md).
 
 ### Assistant provider status
 
-The repository maintainer has reported resolving the AI generation issue identified during Phase C. GameScope supports Ollama and Gemini, and includes an opt-in xAI Grok provider as documented in the current repository. The optional Grok integration provides an additional provider choice.
+The hosted Gemini assistant returned cited answers to questions about the Random Forest and game sales factors. Tests covered Grok fallback and local Ollama setup with simulated responses. Live Grok generation and local Ollama inference remain unverified.
 
 Generated responses depend on the selected provider, model, credentials and service availability. Refer to the [hosted RAG guide](docs/hosted_rag.md) for configuration. The Phase C QA checklist remains a historical record of the checks performed before the provider update.
 
